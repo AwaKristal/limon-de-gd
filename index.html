@@ -482,6 +482,139 @@
             .form-row { grid-template-columns: 1fr; }
             .nav-brand span { display: none; }
         }
+
+        /* Visual refresh: sharper panels, richer contrast, and clearer interaction states. */
+        :root {
+            --bg-main: #070a12;
+            --bg-card: rgba(15, 21, 37, .88);
+            --bg-card-hover: rgba(23, 32, 53, .96);
+            --border-subtle: rgba(148, 163, 184, .15);
+            --accent-cyan: #65e7ff;
+            --accent-pink: #ff6b9d;
+            --accent-gold: #ffd166;
+            --accent-purple: #b69cff;
+            --accent-green: #55e6b0;
+        }
+        body {
+            background:
+                radial-gradient(ellipse at 12% 0%, rgba(113, 72, 210, .17), transparent 34%),
+                radial-gradient(ellipse at 88% 8%, rgba(0, 190, 220, .13), transparent 32%),
+                #070a12;
+        }
+        body::before { opacity: .55; background-size: 56px 56px; }
+        .top-nav {
+            background: rgba(7, 10, 18, .88);
+            border-bottom-color: rgba(101, 231, 255, .16);
+            box-shadow: 0 8px 32px rgba(0,0,0,.22);
+        }
+        .nav-brand img, .brand-badge img { border-color: rgba(101,231,255,.8); box-shadow: 0 0 18px rgba(101,231,255,.2); }
+        .btn, .tab-btn, .filter-btn {
+            border-radius: 12px;
+            transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+        }
+        .btn:hover, .tab-btn:hover, .filter-btn:hover { box-shadow: 0 8px 24px rgba(0,0,0,.24); }
+        .btn-cyan, .tab-btn.active, .filter-btn.active {
+            background: linear-gradient(135deg, rgba(24,174,205,.22), rgba(113,91,224,.18));
+            border-color: rgba(101,231,255,.56);
+            color: #9cefff;
+        }
+        header { padding-top: 72px; }
+        .main-title {
+            letter-spacing: 2px;
+            background: linear-gradient(110deg, #fff 12%, #75eaff 52%, #c4a5ff 90%);
+            -webkit-background-clip: text;
+        }
+        .subtitle { letter-spacing: .5px; }
+        .hero-stat, .controls-wrapper, .lb-card, .level-card, .modal-card {
+            backdrop-filter: blur(18px);
+            border-color: rgba(148,163,184,.16);
+        }
+        .hero-stat {
+            background: linear-gradient(145deg, rgba(23,31,53,.92), rgba(10,15,28,.92));
+            box-shadow: 0 16px 40px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.035);
+        }
+        .hero-stat strong { letter-spacing: -1px; }
+        .view-tabs {
+            padding: 7px;
+            border: 1px solid rgba(148,163,184,.14);
+            border-radius: 16px;
+            background: rgba(10,14,25,.78);
+        }
+        .tab-btn { padding: 10px 17px; }
+        .controls-wrapper {
+            background: rgba(13,18,32,.82);
+            box-shadow: 0 14px 34px rgba(0,0,0,.16);
+        }
+        .level-card {
+            border-radius: 20px;
+            box-shadow: 0 16px 38px rgba(0,0,0,.26);
+        }
+        .level-card:hover { box-shadow: 0 20px 46px rgba(0,0,0,.34), 0 0 0 1px rgba(101,231,255,.08); }
+        .lb-card {
+            padding: 22px;
+            gap: 13px;
+            border-radius: 20px;
+            background: linear-gradient(155deg, rgba(19,27,47,.94), rgba(9,14,27,.94));
+            box-shadow: 0 18px 44px rgba(0,0,0,.22);
+        }
+        .lb-title { font-size: .96rem; letter-spacing: .3px; }
+        .lb-row {
+            min-height: 58px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(5,9,18,.58);
+            border-color: rgba(148,163,184,.11);
+        }
+        .lb-player-link {
+            width: 100%;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+        }
+        .lb-player-link:hover, .lb-player-link:focus-visible {
+            transform: translateY(-2px);
+            background: rgba(27,43,65,.9);
+            border-color: rgba(101,231,255,.45);
+            box-shadow: 0 8px 22px rgba(0,0,0,.22);
+            outline: none;
+        }
+        .lb-avatar {
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #111827;
+            border: 1px solid rgba(101,231,255,.45);
+        }
+        .lb-player { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lb-score { white-space: nowrap; }
+        .lb-open-hint { color: #8da1b9; opacity: .65; font-size: .9rem; }
+        .lb-player-link:hover .lb-open-hint { color: var(--accent-cyan); opacity: 1; }
+        .lb-pos-1 { color: #ffd166; }
+        .lb-pos-2 { color: #d5e0f0; }
+        .lb-pos-3 { color: #e6a477; }
+        .modal-card {
+            background: linear-gradient(155deg, rgba(19,27,47,.99), rgba(7,11,21,.99));
+            border-color: rgba(101,231,255,.27);
+            box-shadow: 0 28px 90px rgba(0,0,0,.72);
+        }
+        .modal-section-box { background: rgba(255,255,255,.035); border-color: rgba(148,163,184,.14); }
+        .profile-result { transition: background .16s ease, border-color .16s ease, transform .16s ease; }
+        .profile-result:hover { transform: translateY(-1px); }
+        button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 2px solid rgba(101,231,255,.8);
+            outline-offset: 2px;
+        }
+        @media (max-width: 520px) {
+            .lb-card { padding: 15px; }
+            .lb-row { gap: 7px; padding: 9px; }
+            .lb-avatar { width: 28px; height: 28px; flex-basis: 28px; }
+            .lb-score { font-size: .72rem; }
+            .lb-open-hint { display: none; }
+        }
     </style>
 </head>
 <body>
@@ -2031,20 +2164,31 @@
             levelsData.forEach(lvl => {
                 const pos = Number(lvl.rank) || totalLevels;
                 const weight = Math.max(1, totalLevels - pos + 1);
-                levelPointsMap[lvl.title.trim().toLowerCase()] = Number.isFinite(Number(lvl.points)) && lvl.points !== undefined && lvl.points !== null ? Math.max(0, Number(lvl.points)) : weight * weight * 10;
+                levelPointsMap[lvl.title.trim().toLowerCase()] =
+                    Number.isFinite(Number(lvl.points)) && lvl.points !== undefined && lvl.points !== null
+                        ? Math.max(0, Number(lvl.points)) : weight * weight * 10;
             });
 
             const stats = {};
-            function ensurePlayer(name) {
-                const key = name.trim().toLowerCase();
-                if (!stats[key]) stats[key] = { name: name.trim(), count: 0, points: 0 };
-                return stats[key];
+            function ensurePlayer(user) {
+                const uid = user.id;
+                if (!uid) return null;
+                if (!stats[uid]) {
+                    stats[uid] = {
+                        uid,
+                        name: String(user.username || user.email || 'Player'),
+                        avatar: user.avatarBase64 || DEFAULT_AVATAR,
+                        count: 0,
+                        points: 0
+                    };
+                }
+                return stats[uid];
             }
 
             usersData.forEach(u => {
-                const uname = u.username || u.email || 'Player';
+                const p = ensurePlayer(u);
+                if (!p) return;
                 const summary = getApprovedSummary(u);
-                const p = ensurePlayer(uname);
 
                 // Beaten levels (legacy list or 100% records) count as completed and award full points.
                 summary.beaten.forEach(lvlTitle => {
@@ -2058,7 +2202,6 @@
                 });
             });
 
-            // Public level Victors text never grants points; only registered approved records count.
             const allPlayers = Object.values(stats);
             const list = allPlayers.filter(x => x.count > 0);
             const pointsList = allPlayers.filter(x => x.points > 0);
@@ -2071,21 +2214,18 @@
             const byMost = [...list].sort((a, b) => b.count - a.count || b.points - a.points).slice(0, 10);
             const byHardest = [...pointsList].sort((a, b) => b.points - a.points || b.count - a.count).slice(0, 10);
 
-            mostContainer.innerHTML = byMost.length ? byMost.map((p, i) => `
-                <div class="lb-row">
-                    <span class="lb-pos">#${i + 1}</span>
+            const renderRows = (players, metric, suffix) => players.length ? players.map((p, i) => `
+                <button type="button" class="lb-row lb-player-link" onclick="openUserProfile('${escapeHtml(p.uid)}')" aria-label="View ${escapeHtml(p.name)}'s profile">
+                    <span class="lb-pos ${i < 3 ? `lb-pos-${i + 1}` : ''}">#${i + 1}</span>
+                    <img class="lb-avatar" src="${escapeHtml(p.avatar)}" alt="" loading="lazy">
                     <span class="lb-player">${escapeHtml(p.name)}</span>
-                    <span class="lb-score">${p.count} ${p.count === 1 ? 'level' : 'levels'}</span>
-                </div>
+                    <span class="lb-score">${metric(p)} ${suffix}</span>
+                    <span class="lb-open-hint" aria-hidden="true">↗</span>
+                </button>
             `).join('') : `<div class="empty-state">No approved victors yet.</div>`;
 
-            hardContainer.innerHTML = byHardest.length ? byHardest.map((p, i) => `
-                <div class="lb-row">
-                    <span class="lb-pos">#${i + 1}</span>
-                    <span class="lb-player">${escapeHtml(p.name)}</span>
-                    <span class="lb-score">${p.points} pts</span>
-                </div>
-            `).join('') : `<div class="empty-state">No progress points yet.</div>`;
+            mostContainer.innerHTML = renderRows(byMost, p => p.count, 'levels');
+            hardContainer.innerHTML = renderRows(byHardest, p => p.points.toLocaleString(), 'pts');
         }
 
         // Admin niveles (cada acción pide clave secreta)
