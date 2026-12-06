@@ -1187,6 +1187,7 @@
 
         let currentUser = null;
         let currentUserProfile = null;
+        let adminSessionUnlocked = false;
         let ownProfileUnsub = null;
         let levelsData = [];
         let submissionsData = [];
@@ -1255,6 +1256,7 @@
         }
 
         function closeModal(id) {
+            if (id === 'adminModal') adminSessionUnlocked = false;
             const el = document.getElementById(id);
             el.classList.remove('open');
             el.setAttribute('aria-hidden', 'true');
@@ -1587,6 +1589,7 @@
         }
 
         auth.onAuthStateChanged(async (user) => {
+            adminSessionUnlocked = false;
             currentUser = user || null;
             const banner = document.getElementById('unverifiedBanner');
             if (typeof ownProfileUnsub === 'function') { ownProfileUnsub(); ownProfileUnsub = null; }
@@ -1883,6 +1886,8 @@
                 showToast("Access denied.", 'error');
                 return false;
             }
+            // Once the admin panel is unlocked, all admin actions share that session.
+            if (adminSessionUnlocked) return true;
 
             const userDocRef = db.collection('users').doc(currentUser.uid);
             const snap = await userDocRef.get();
@@ -1925,8 +1930,15 @@
         }
 
         async function openAdminModalWithKey() {
+            if (!isUserAdmin()) {
+                showToast("Access denied.", 'error');
+                return;
+            }
+            // This is the only place where the admin passcode is requested.
+            adminSessionUnlocked = false;
             const ok = await verifyAdminSecretKey();
             if (!ok) return;
+            adminSessionUnlocked = true;
             openModal('adminModal');
             renderAdminLevelsList();
             renderSubmissionsList();
