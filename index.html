@@ -8,9 +8,6 @@
     <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/W1GyDD51/Espeakbrodal.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Google reCAPTCHA v2 -->
-    <script src="https://www.google.com/recaptcha/enterprise.js?render=6Lfh1EMuAAAAADLTVyC-V6DOcXYNxFWxC1hYx7fo"></script>
-
     <!-- Firebase SDK v10.8.0 Compat -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -856,7 +853,6 @@
                     </div>
 
                     <div style="display:flex; justify-content:center; margin: 4px 0;">
-                        <div id="recaptcha-auth"></div>
                     </div>
 
                     <button type="submit" class="btn btn-cyan" style="justify-content:center; padding:12px;" id="authSubmitBtn">
@@ -1182,7 +1178,6 @@
         const db = firebase.firestore();
 
         const ADMIN_UID = "Ic5JggIE8vaS5q39XiRQw7zNSoG3";
-        const RECAPTCHA_SITE_KEY = "6Lex8BMuAAAAAPx6P5c7RwFUNi_9dpZPX0hw_Il9";
         const DEFAULT_AVATAR = "https://i.postimg.cc/W1GyDD51/Espeakbrodal.jpg";
 
         let currentUser = null;
@@ -1194,7 +1189,6 @@
         let usersData = [];
         let currentFilter = 'all';
         let authMode = 'login';
-        let recaptchaWidgetId = null;
         let authSubmitting = false;
         let pendingAvatarBase64 = null;
         let signupAvatarBase64 = "";
@@ -1278,30 +1272,9 @@
             if (view === 'users') renderUsersList();
         }
 
-        // reCAPTCHA v2
-        window.onRecaptchaLoad = function() {
-            renderRecaptchaIfNeeded();
-        };
-
-        function renderRecaptchaIfNeeded() {
-            const target = document.getElementById('recaptcha-auth');
-            if (!target || !window.grecaptcha || typeof grecaptcha.render !== 'function') return;
-            if (recaptchaWidgetId === null) {
-                try {
-                    recaptchaWidgetId = grecaptcha.render('recaptcha-auth', {
-                        'sitekey': RECAPTCHA_SITE_KEY,
-                        'theme': 'dark'
-                    });
-                } catch (e) {}
-            } else {
-                try { grecaptcha.reset(recaptchaWidgetId); } catch (e) {}
-            }
-        }
-
         function openAuthModal(mode) {
             switchAuthMode(mode);
             openModal('authModal');
-            setTimeout(renderRecaptchaIfNeeded, 80);
         }
 
         function switchAuthMode(mode) {
@@ -1321,9 +1294,6 @@
             document.getElementById('signupAvatarFile').value = '';
             signupAvatarBase64 = '';
             document.getElementById('signupAvatarPreview').src = DEFAULT_AVATAR;
-            if (window.grecaptcha && recaptchaWidgetId !== null) {
-                try { grecaptcha.reset(recaptchaWidgetId); } catch (e) {}
-            }
         }
 
         async function imageFileToProfileData(file) {
@@ -1373,16 +1343,6 @@
         async function handleAuthSubmit(e) {
             e.preventDefault();
             if (authSubmitting) return;
-
-            // reCAPTCHA is required for account creation only. Do not let a captcha
-            // widget/configuration issue prevent existing users from signing in.
-            if (authMode === 'register' && window.grecaptcha && recaptchaWidgetId !== null) {
-                const token = grecaptcha.getResponse(recaptchaWidgetId);
-                if (!token) {
-                    showToast("Complete the reCAPTCHA first.", 'warning');
-                    return;
-                }
-            }
 
             if (authMode === 'register') {
                 const signupFile = document.getElementById('signupAvatarFile').files[0];
@@ -1475,9 +1435,6 @@
                 showToast(authMessages[err.code] || err.message || 'Could not authenticate.', 'error');
             } finally {
                 authSubmitting = false;
-                if (window.grecaptcha && recaptchaWidgetId !== null) {
-                    try { grecaptcha.reset(recaptchaWidgetId); } catch (e) {}
-                }
             }
         }
 
