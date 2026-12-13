@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Limon de Geometry Dash</title>
     <meta name="theme-color" content="#06070d">
-    <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/W1GyDD51/Espeakbrodal.jpg">
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Firebase SDK v10.8.0 Compat -->
@@ -622,7 +622,7 @@
     <!-- Barra Superior -->
     <nav class="top-nav">
         <div class="nav-brand">
-            <img src="https://i.postimg.cc/W1GyDD51/Espeakbrodal.jpg" alt="Logo">
+            <img src="https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg" alt="Logo">
             <span>Limon de Geometry Dash</span>
         </div>
         <div class="nav-actions" id="navActions">
@@ -633,7 +633,7 @@
 
     <header>
         <div class="brand-badge">
-            <img src="https://i.postimg.cc/W1GyDD51/Espeakbrodal.jpg" alt="Icon">
+            <img src="https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg" alt="Icon">
             <span>Made by AwaKristal</span>
         </div>
         <h1 class="main-title">Limon de Geometry Dash</h1>
@@ -745,6 +745,14 @@
                     <div class="modal-verifier-name" id="modalVerifier"></div>
                 </div>
 
+                <div class="modal-section-box" id="modalProgressBox">
+                    <div class="modal-section-label">Your Progress</div>
+                    <div class="card-progress" style="max-width:none;margin-top:8px;">
+                        <div class="card-progress-track"><div class="card-progress-fill" id="modalProgressFill" style="width:0%"></div></div>
+                        <span class="card-progress-label" id="modalProgressLabel">0%</span>
+                    </div>
+                </div>
+
                 <div class="modal-section-box">
                     <div class="modal-section-label">Victors</div>
                     <div id="modalVictors"></div>
@@ -842,7 +850,7 @@
                         <div class="form-group">
                             <label class="form-label" for="signupAvatarFile">Profile Picture (optional, max 1 MB)</label>
                             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                                <img id="signupAvatarPreview" class="avatar-preview" src="https://i.postimg.cc/W1GyDD51/Espeakbrodal.jpg" alt="Profile picture preview" style="width:64px;height:64px;">
+                                <img id="signupAvatarPreview" class="avatar-preview" src="https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg" alt="Profile picture preview" style="width:64px;height:64px;">
                                 <input type="file" class="form-input" id="signupAvatarFile" accept="image/*" onchange="previewSignupAvatarFile(event)" style="flex:1;min-width:180px;">
                             </div>
                         </div>
@@ -875,7 +883,7 @@
                     <div class="modal-section-label">Profile Picture, Username & Bio</div>
 
                     <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-                        <img id="editAvatarPreview" class="avatar-preview" src="https://i.postimg.cc/W1GyDD51/Espeakbrodal.jpg" alt="Avatar">
+                        <img id="editAvatarPreview" class="avatar-preview" src="https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg" alt="Avatar">
                         <div class="form-group" style="flex:1; min-width:200px;">
                             <label class="form-label">Profile picture (Max 1 MB)</label>
                             <input type="file" class="form-input" id="editAvatarFile" accept="image/*" onchange="previewAvatarFile(event)">
@@ -1178,7 +1186,7 @@
         const db = firebase.firestore();
 
         const ADMIN_UID = "Ic5JggIE8vaS5q39XiRQw7zNSoG3";
-        const DEFAULT_AVATAR = "https://i.postimg.cc/W1GyDD51/Espeakbrodal.jpg";
+        const DEFAULT_AVATAR = "https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg";
 
         let currentUser = null;
         let currentUserProfile = null;
@@ -2010,7 +2018,12 @@
                 const userPercentage = getUserLevelPercentage(level, currentUserProfile);
                 let statusHtml = '';
                 if (userPercentage >= 100) {
-                    statusHtml = `<span class="passed-mark">✓ Level Beaten</span>`;
+                    statusHtml = `
+                        <span class="passed-mark">✓ Level Beaten</span>
+                        <div class="card-progress" aria-label="Level progress 100%">
+                            <div class="card-progress-track"><div class="card-progress-fill" style="width:100%"></div></div>
+                            <span class="card-progress-label">100%</span>
+                        </div>`;
                 } else if (userPercentage > 0) {
                     statusHtml = `
                         <span class="progress-mark">${userPercentage}% Progress</span>
@@ -2069,14 +2082,18 @@
             document.getElementById('modalTitle').textContent = level.title;
             const passedNames = currentUserProfile && Array.isArray(currentUserProfile.passedLevels) ? currentUserProfile.passedLevels : [];
             const records = currentUserProfile && Array.isArray(currentUserProfile.levelRecords) ? currentUserProfile.levelRecords : [];
-            const matchingRecord = records.find(record => record && (record.levelId === level.id || String(record.levelTitle || '').trim().toLowerCase() === String(level.title || '').trim().toLowerCase()));
-            const isLegacyPassed = passedNames.some(name => String(name).trim().toLowerCase() === String(level.title || '').trim().toLowerCase());
+            const percentage = getUserLevelPercentage(level, currentUserProfile);
             const passedMark = document.getElementById('modalPassedMark');
             if (passedMark) {
-                const percentage = matchingRecord ? Number(matchingRecord.percentage) : (isLegacyPassed ? 100 : 0);
                 passedMark.textContent = percentage >= 100 ? '✓ 100% — Level Beaten' : (percentage > 0 ? `${percentage}% Record Approved` : '');
                 passedMark.style.display = percentage > 0 ? 'inline-flex' : 'none';
             }
+            const progressFill = document.getElementById('modalProgressFill');
+            const progressLabel = document.getElementById('modalProgressLabel');
+            const progressBox = document.getElementById('modalProgressBox');
+            if (progressFill) progressFill.style.width = `${percentage}%`;
+            if (progressLabel) progressLabel.textContent = `${percentage}%`;
+            if (progressBox) progressBox.style.display = currentUserProfile ? 'block' : 'none';
             document.getElementById('modalCreatorLine').innerHTML = `${escapeHtml(displayCreatorLabel(level.creatorLabel))} <strong>${escapeHtml(level.creator)}</strong>`;
             document.getElementById('modalVerifier').textContent = level.verifier;
             const legacyPts = Math.pow(Math.max(1, levelsData.length - (Number(level.rank) || levelsData.length) + 1), 2) * 10;
@@ -2545,26 +2562,63 @@
 
             const id = document.getElementById('editLevelDocId').value;
             const oldLevel = levelsData.find(level => level.id === id);
-            const oldTitle = oldLevel ? oldLevel.title : '';
+            if (!oldLevel) {
+                showToast('The selected level could not be found. Refresh and try again.', 'error');
+                return;
+            }
+
+            const oldTitle = oldLevel.title || '';
             const newTitle = document.getElementById('editTitle').value.trim();
+            const newRank = Number.parseInt(document.getElementById('editRank').value, 10);
+            if (!Number.isInteger(newRank) || newRank < 1 || newRank > levelsData.length) {
+                showToast(`Enter a position from #1 to #${levelsData.length}.`, 'warning');
+                return;
+            }
+
             const levelUpdates = {
-                rank: parseInt(document.getElementById('editRank').value, 10),
                 title: newTitle,
                 creatorLabel: 'Published by',
                 creator: document.getElementById('editCreator').value.trim(),
-                // Only update verifier if its value was intentionally changed.
                 victors: document.getElementById('editVictors').value.trim() || 'None',
                 img: document.getElementById('editImgUrl').value.trim(),
                 points: Math.max(0, parseInt(document.getElementById('editPoints').value, 10) || 0)
             };
             const editedVerifier = document.getElementById('editVerifier').value.trim();
-            if (!oldLevel || editedVerifier !== (oldLevel.verifier || '').trim()) {
-                levelUpdates.verifier = editedVerifier;
+            if (editedVerifier !== (oldLevel.verifier || '').trim()) levelUpdates.verifier = editedVerifier;
+
+            try {
+                // Reorder the complete list in memory, then persist every changed
+                // rank so moving one level automatically moves the others around it.
+                const ordered = [...levelsData].sort((a, b) => Number(a.rank) - Number(b.rank));
+                const oldIndex = ordered.findIndex(level => level.id === id);
+                const [movingLevel] = ordered.splice(oldIndex, 1);
+                ordered.splice(newRank - 1, 0, movingLevel);
+
+                let batch = db.batch();
+                let writes = 0;
+                for (let index = 0; index < ordered.length; index++) {
+                    const level = ordered[index];
+                    const targetRank = index + 1;
+                    const changes = {};
+                    if (Number(level.rank) !== targetRank) changes.rank = targetRank;
+                    if (level.id === id) Object.assign(changes, levelUpdates);
+                    if (!Object.keys(changes).length) continue;
+                    batch.update(db.collection('levels').doc(level.id), changes);
+                    writes++;
+                    if (writes === 450) {
+                        await batch.commit();
+                        batch = db.batch();
+                        writes = 0;
+                    }
+                }
+                if (writes) await batch.commit();
+                if (oldTitle && oldTitle !== newTitle) await replacePassedLevelTitle(oldTitle, newTitle);
+                showToast(`Level updated and the list was reordered. It is now #${newRank}.`);
+                document.getElementById('adminEditForm').style.display = 'none';
+            } catch (err) {
+                console.error('Could not update and reorder level:', err);
+                showToast('Could not update the level and reorder the list. Check Firestore permissions and try again.', 'error');
             }
-            await db.collection('levels').doc(id).update(levelUpdates);
-            if (oldTitle && oldTitle !== newTitle) await replacePassedLevelTitle(oldTitle, newTitle);
-            showToast("Level updated.");
-            document.getElementById('adminEditForm').style.display = 'none';
         }
 
         async function deleteLevel(id, title) {
