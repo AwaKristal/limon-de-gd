@@ -753,6 +753,11 @@
                     </div>
                 </div>
 
+                <div class="modal-section-box" id="modalLevelIdBox" style="display:none;">
+                    <div class="modal-section-label">Level ID</div>
+                    <div class="modal-verifier-name" id="modalLevelId" style="overflow-wrap:anywhere;"></div>
+                </div>
+
                 <div class="modal-section-box">
                     <div class="modal-section-label">Victors</div>
                     <div id="modalVictors"></div>
@@ -1034,6 +1039,11 @@
                     </div>
 
                     <div class="form-group">
+                        <label class="form-label" for="addLevelId">Level ID (shown in Level Details)</label>
+                        <input type="text" class="form-input" id="addLevelId" placeholder="Enter the Geometry Dash level ID">
+                    </div>
+
+                    <div class="form-group">
                         <label class="form-label">Published by</label>
                         <input type="text" class="form-input" id="addCreator" required placeholder="Publisher name">
                     </div>
@@ -1079,6 +1089,10 @@
                                 <label class="form-label">Name</label>
                                 <input type="text" class="form-input" id="editTitle" required>
                             </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="editLevelId">Level ID (shown in Level Details)</label>
+                            <input type="text" class="form-input" id="editLevelId" placeholder="Enter the Geometry Dash level ID">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Published by</label>
@@ -2085,17 +2099,24 @@
             const percentage = getUserLevelPercentage(level, currentUserProfile);
             const passedMark = document.getElementById('modalPassedMark');
             if (passedMark) {
-                passedMark.textContent = percentage >= 100 ? '✓ 100% — Level Beaten' : (percentage > 0 ? `${percentage}% Record Approved` : '');
-                passedMark.style.display = percentage > 0 ? 'inline-flex' : 'none';
+                passedMark.textContent = '';
+                passedMark.style.display = 'none';
             }
             const progressFill = document.getElementById('modalProgressFill');
             const progressLabel = document.getElementById('modalProgressLabel');
             const progressBox = document.getElementById('modalProgressBox');
             if (progressFill) progressFill.style.width = `${percentage}%`;
-            if (progressLabel) progressLabel.textContent = `${percentage}%`;
+            if (progressLabel) progressLabel.textContent = percentage >= 100 ? '100% — Beaten' : `${percentage}%`;
             if (progressBox) progressBox.style.display = currentUserProfile ? 'block' : 'none';
             document.getElementById('modalCreatorLine').innerHTML = `${escapeHtml(displayCreatorLabel(level.creatorLabel))} <strong>${escapeHtml(level.creator)}</strong>`;
             document.getElementById('modalVerifier').textContent = level.verifier;
+            const levelIdBox = document.getElementById('modalLevelIdBox');
+            const levelIdValue = document.getElementById('modalLevelId');
+            if (levelIdBox && levelIdValue) {
+                const levelId = String(level.levelId || '').trim();
+                levelIdValue.textContent = levelId;
+                levelIdBox.style.display = levelId ? 'block' : 'none';
+            }
             const legacyPts = Math.pow(Math.max(1, levelsData.length - (Number(level.rank) || levelsData.length) + 1), 2) * 10;
             document.getElementById('modalLevelPoints').textContent = `${Number(level.points ?? legacyPts).toLocaleString()} pts`;
 
@@ -2451,6 +2472,7 @@
             const newLevelData = {
                 rank: requestedRank,
                 title: addedLevelTitle,
+                levelId: document.getElementById('addLevelId').value.trim(),
                 creatorLabel: 'Published by',
                 creator: document.getElementById('addCreator').value.trim(),
                 verifier: document.getElementById('addVerifier').value.trim(),
@@ -2517,6 +2539,7 @@
             document.getElementById('editLevelDocId').value = lvl.id;
             document.getElementById('editRank').value = lvl.rank;
             document.getElementById('editTitle').value = lvl.title;
+            document.getElementById('editLevelId').value = lvl.levelId || '';
             document.getElementById('editCreator').value = lvl.creator;
             document.getElementById('editVerifier').value = lvl.verifier;
             document.getElementById('editVictors').value = lvl.victors || 'None';
@@ -2577,6 +2600,7 @@
 
             const levelUpdates = {
                 title: newTitle,
+                levelId: document.getElementById('editLevelId').value.trim(),
                 creatorLabel: 'Published by',
                 creator: document.getElementById('editCreator').value.trim(),
                 victors: document.getElementById('editVictors').value.trim() || 'None',
