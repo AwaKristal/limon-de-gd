@@ -736,9 +736,14 @@
                     <p class="modal-creator-sub" id="modalCreatorLine"></p>
                 </div>
 
+                <div class="modal-verifier-name" id="modalLevelPoints" style="font-size:.9rem;font-weight:700;margin:10px 0 2px 0;">0 pts</div>
+
                 <div class="modal-section-box" id="modalLevelIdBox" style="display:none;">
                     <div class="modal-section-label">Level ID</div>
-                    <div class="modal-verifier-name" id="modalLevelId" style="overflow-wrap:anywhere;"></div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                        <div class="modal-verifier-name" id="modalLevelId" style="overflow-wrap:anywhere;"></div>
+                        <button type="button" class="btn btn-cyan" id="copyLevelIdBtn" style="padding:7px 12px;font-size:.78rem;min-height:34px;" onclick="copyModalLevelId()">Copy</button>
+                    </div>
                 </div>
 
                 <div class="modal-section-box" id="modalProgressBox">
@@ -747,11 +752,6 @@
                         <div class="card-progress-track"><div class="card-progress-fill" id="modalProgressFill" style="width:0%"></div></div>
                         <span class="card-progress-label" id="modalProgressLabel">0%</span>
                     </div>
-                </div>
-
-                <div class="modal-section-box">
-                    <div class="modal-section-label">Level Points</div>
-                    <div class="modal-verifier-name" id="modalLevelPoints">0 pts</div>
                 </div>
                 <div class="modal-section-box modal-verifier-box">
                     <div class="modal-section-label">Verifier</div>
@@ -2091,6 +2091,28 @@
             }
         }
 
+        async function copyModalLevelId() {
+            const value = (document.getElementById('modalLevelId')?.textContent || '').trim();
+            if (!value) return;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(value);
+                } else {
+                    const temp = document.createElement('textarea');
+                    temp.value = value;
+                    temp.style.position = 'fixed';
+                    temp.style.opacity = '0';
+                    document.body.appendChild(temp);
+                    temp.select();
+                    document.execCommand('copy');
+                    temp.remove();
+                }
+                showToast('Level ID copied!', 'success');
+            } catch (error) {
+                showToast('Could not copy Level ID.', 'error');
+            }
+        }
+
         function openLevelModal(level) {
             document.getElementById('modalImg').src = level.img;
             document.getElementById('modalRank').textContent = `#${level.rank}`;
@@ -2107,7 +2129,7 @@
             const progressLabel = document.getElementById('modalProgressLabel');
             const progressBox = document.getElementById('modalProgressBox');
             if (progressFill) progressFill.style.width = `${percentage}%`;
-            if (progressLabel) progressLabel.textContent = percentage >= 100 ? '100% — Beaten' : `${percentage}%`;
+            if (progressLabel) progressLabel.textContent = `${percentage}%`;
             if (progressBox) progressBox.style.display = currentUserProfile ? 'block' : 'none';
             document.getElementById('modalCreatorLine').innerHTML = `${escapeHtml(displayCreatorLabel(level.creatorLabel))} <strong>${escapeHtml(level.creator)}</strong>`;
             document.getElementById('modalVerifier').textContent = level.verifier;
