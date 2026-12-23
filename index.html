@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -612,6 +612,13 @@
             .lb-score { font-size: .72rem; }
             .lb-open-hint { display: none; }
         }
+
+        .pagination-controls{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+        .pagination-controls button:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+        .page-number{min-width:54px;text-align:center;padding:8px 10px;border-radius:9px;border:1px solid rgba(0,240,255,.35);background:rgba(0,240,255,.08);color:var(--accent-cyan);font-weight:800;cursor:pointer}
+        .victor-rank{display:inline-block;min-width:42px;font-weight:900;color:#f8fafc}.victor-rank.gold{color:#ffd45c}.victor-rank.silver{color:#cbd5e1}.victor-rank.bronze{color:#cd8b55}
+        .victor-pagination{display:flex;align-items:center;gap:7px;justify-content:center;margin-top:12px}
+
     </style>
 </head>
 <body>
@@ -660,6 +667,7 @@
         <button class="tab-btn active" id="viewListBtn" onclick="switchMainView('list')">Demon List</button>
         <button class="tab-btn" id="viewLbBtn" onclick="switchMainView('leaderboards')">Leaderboards</button>
         <button class="tab-btn" id="viewUsersBtn" onclick="switchMainView('users')">Players</button>
+        <button class="tab-btn" onclick="openModal('rulesModal')">Rules</button>
     </div>
 
     <!-- ==================== VISTA 1: DEMON LIST ==================== -->
@@ -681,6 +689,7 @@
             <div class="filter-buttons">
                 <button class="filter-btn active" data-filter="all">All</button>
                 <button class="filter-btn" data-filter="top3">Top 3</button>
+                <button class="filter-btn" data-filter="top5">Top 5</button>
                 <button class="filter-btn" data-filter="top10">Top 10</button>
             </div>
         </div>
@@ -760,7 +769,7 @@
 
                 <div class="modal-section-box">
                     <div class="modal-section-label">Victors</div>
-                    <div id="modalVictors"></div>
+                    <div id="modalVictors"></div><div id="modalVictorsPagination" class="victor-pagination"></div>
                 </div>
             </div>
         </div>
@@ -869,7 +878,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-cyan" style="justify-content:center; padding:12px;" id="authSubmitBtn">
-                        Entrar
+                        Sign In
                     </button>
                 </form>
             </div>
@@ -926,6 +935,8 @@
         </div>
     </div>
 
+    <div class="modal-backdrop" id="rulesModal" aria-hidden="true"><div class="modal-card" style="max-width:620px;"><button class="modal-close" onclick="closeModal('rulesModal')">&times;</button><div class="modal-body"><h2 class="modal-title">Community Rules</h2><div class="modal-section-box"><ol style="padding-left:22px;line-height:1.85;color:#e2e8f0;"><li><b>No spam.</b> Do not spam Submit Record or Submit New Level requests.</li><li><b>Real proof only.</b> Submit genuine, clear proof. Do not fake, edit, or misrepresent completions.</li><li><b>Appropriate profiles.</b> No offensive, hateful, sexual, threatening, or otherwise inappropriate usernames, avatars, or bios.</li><li><b>Respect others.</b> No harassment, impersonation, threats, or targeted abuse.</li><li><b>Relevant submissions.</b> Submit only valid Geometry Dash completions and accurate level information.</li><li><b>No exploits.</b> Do not abuse bugs, duplicate submissions, or attempt to bypass moderation.</li><li><b>Follow staff decisions.</b> Moderation actions may include warnings, temporary account bans, permanent account bans, and submission mutes.</li></ol></div><p style="color:var(--text-secondary);font-size:.82rem;">Repeated or serious violations may result in stronger moderation actions.</p></div></div></div>
+
     <!-- ==================== MODAL LEVELS BEATEN / RECORDS ==================== -->
     <div class="modal-backdrop" id="playerListModal" aria-hidden="true">
         <div class="modal-card" style="max-width: 500px;">
@@ -933,7 +944,7 @@
             <div class="modal-body">
                 <h2 class="modal-title" id="playerListTitle">Levels Beaten</h2>
                 <p id="playerListSubtitle" style="font-size:0.85rem; color:var(--text-secondary);"></p>
-                <div id="playerListBody" style="display:flex; flex-direction:column; gap:8px;"></div>
+                <div id="playerListBody" style="display:flex; flex-direction:column; gap:8px;"></div><div id="playerListPagination" class="pagination-controls"></div>
             </div>
         </div>
     </div>
@@ -994,9 +1005,16 @@
                         </div>
                     </div>
 
+                    <div class="form-group" id="subCoverGroup" style="display:none;">
+                        <label class="form-label">Level Cover Image (Max 1 MB — required for new levels)</label>
+                        <input type="file" class="form-input" id="subCoverFile" accept="image/*">
+                    </div>
                     <div class="form-group">
-                        <label class="form-label">Proof Image (Max 1 MB — required)</label>
-                        <input type="file" class="form-input" id="subImageFile" accept="image/*" required>
+                        <label class="form-label">Proof (Max 1 MB)</label>
+                        <input type="file" class="form-input" id="subImageFile" accept="image/*">
+                        <label class="form-label" style="margin-top:8px;">Or YouTube Link</label>
+                        <input type="url" class="form-input" id="subYoutubeUrl" placeholder="https://www.youtube.com/watch?v=...">
+                        <small style="color:var(--text-secondary);">Provide either an image proof or a YouTube link.</small>
                     </div>
 
                     <button type="submit" class="btn btn-green" style="justify-content:center; padding:12px;">Submit Request</button>
@@ -1016,7 +1034,7 @@
                     <button type="button" class="tab-btn active" id="adminTabAddBtn" onclick="switchAdminTab('add')">+ Add Level</button>
                     <button type="button" class="tab-btn" id="adminTabEditBtn" onclick="switchAdminTab('edit')">Edit / Delete Levels</button>
                     <button type="button" class="tab-btn" id="adminTabSubsBtn" onclick="switchAdminTab('subs')">Submissions (<span id="subsCountBadge">0</span>)</button>
-                    <button type="button" class="tab-btn" id="adminTabMuteBtn" onclick="switchAdminTab('mute')">Submit Mutes</button>
+                    <button type="button" class="tab-btn" id="adminTabMuteBtn" onclick="switchAdminTab('mute')">Moderation</button>
                     <button type="button" class="tab-btn" id="adminTabProgressBtn" onclick="switchAdminTab('progress')">Player Progress</button>
                     <button type="button" class="tab-btn" id="adminTabWebhooksBtn" onclick="switchAdminTab('webhooks')">Discord Webhooks</button>
                 </div>
@@ -1128,7 +1146,7 @@
                 <!-- Submit mute / ban management -->
                 <div id="adminMuteSection" style="display:none; flex-direction:column; gap:12px;">
                     <div class="modal-section-box" style="display:flex;flex-direction:column;gap:10px;">
-                        <strong>Mute or permanently block submissions</strong>
+                        <strong>Account & Submission Moderation</strong>
                         <p style="margin:0;color:var(--text-secondary);font-size:.85rem;">Only your admin account can apply or remove these restrictions. Your own account is excluded.</p>
                         <div class="form-group">
                             <label class="form-label">Player account</label>
@@ -1136,7 +1154,7 @@
                         </div>
                         <div class="form-row">
                             <div class="form-group">
-                                <label class="form-label">Duration</label>
+                                <label class="form-label">Submission Mute Duration</label>
                                 <select class="form-select" id="muteDuration">
                                     <option value="3600000">1 hour</option>
                                     <option value="86400000">24 hours</option>
@@ -1149,9 +1167,12 @@
                                 <input type="text" class="form-input" id="muteReason" maxlength="300" placeholder="Explain why submissions are restricted">
                             </div>
                         </div>
+                        <div class="form-row"><div class="form-group"><label class="form-label">Account Action</label><select class="form-select" id="moderationType"><option value="warning">Warning</option><option value="temporary">Temporary Account Ban</option><option value="permanent">Permanent Account Ban</option></select></div><div class="form-group"><label class="form-label">Ban Duration</label><select class="form-select" id="accountBanDuration"><option value="3600000">1 hour</option><option value="86400000">24 hours</option><option value="604800000">7 days</option><option value="2592000000">30 days</option></select></div></div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn btn-pink" onclick="applyAccountModeration()">Apply Account Action</button><button type="button" class="btn btn-cyan" onclick="clearAccountModeration()">Clear Warning / Ban</button></div>
+                        <div id="accountModerationStatus" style="font-size:.88rem;color:var(--text-secondary);margin-bottom:10px;">Select a player to view account moderation status.</div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button type="button" class="btn btn-pink" onclick="applySubmissionMute()">Apply restriction</button>
-                            <button type="button" class="btn btn-cyan" onclick="removeSubmissionMute()">Remove restriction</button>
+                            <button type="button" class="btn btn-pink" onclick="applySubmissionMute()">Apply submission mute</button>
+                            <button type="button" class="btn btn-cyan" onclick="removeSubmissionMute()">Remove submission mute</button>
                             <button type="button" class="btn" onclick="refreshMuteStatus()">Refresh status</button>
                         </div>
                         <div id="muteTargetStatus" style="font-size:.9rem;color:var(--text-secondary);">Choose an account to view its restriction status.</div>
@@ -1670,6 +1691,8 @@
                 console.warn('Could not load player profile from Firestore:', err);
                 showToast('Signed in, but player data could not be loaded. Check email verification and Firestore rules.', 'warning');
             }
+            const moderationBlocked = await showAccountModerationOnLogin(user.uid);
+            if (moderationBlocked) return;
             renderLoggedInNav();
             updateHeroStats();
             renderDemonList();
@@ -1883,41 +1906,32 @@
         }
 
         // Shows a player's Levels Beaten (100%) or Records (<100%) in its own modal.
+        let playerListState = { uid: '', type: 'beaten', page: 1, items: [] };
         async function openPlayerList(uid, type) {
+            if (!uid) return;
             const isBeaten = type === 'beaten';
             const isOwn = currentUser && currentUser.uid === uid;
-            if (!uid) return;
             document.getElementById('playerListTitle').textContent = isBeaten ? 'Levels Beaten' : 'Records';
-            document.getElementById('playerListSubtitle').textContent = isBeaten
-                ? (isOwn ? "Levels you've beaten at 100% and the administrator has approved." : 'Levels this player has beaten at 100%.')
-                : (isOwn ? 'Your approved progress records (below 100%).' : "This player's approved progress records (below 100%).");
-            const box = document.getElementById('playerListBody');
-            box.innerHTML = `<div class="empty-state">Loading...</div>`;
-            openModal('playerListModal');
+            document.getElementById('playerListSubtitle').textContent = isBeaten ? (isOwn ? "Levels you've beaten at 100% and the administrator has approved." : 'Levels this player has beaten at 100%.') : (isOwn ? 'Your approved progress records (below 100%).' : "This player's approved progress records (below 100%).");
+            const box = document.getElementById('playerListBody'); box.innerHTML = `<div class="empty-state">Loading...</div>`;
+            document.getElementById('playerListPagination').innerHTML = ''; openModal('playerListModal');
             try {
                 let profile = usersData.find(u => u.id === uid);
-                if (isOwn || !profile) {
-                    const snap = await db.collection('users').doc(uid).get();
-                    if (snap.exists) {
-                        profile = { id: snap.id, ...snap.data() };
-                        if (isOwn) { currentUserProfile = { ...(currentUserProfile || {}), ...snap.data() }; updateHeroStats(); }
-                    }
-                }
+                if (isOwn || !profile) { const snap = await db.collection('users').doc(uid).get(); if (snap.exists) { profile = { id:snap.id, ...snap.data() }; if (isOwn) { currentUserProfile = { ...(currentUserProfile || {}), ...snap.data() }; updateHeroStats(); } } }
                 const summary = getApprovedSummary(profile);
-                if (isBeaten) {
-                    box.innerHTML = summary.beaten.length
-                        ? summary.beaten.map(n => `<div class="completion-item"><span class="completion-name">${escapeHtml(n)}</span><span class="completion-badge">✓ 100% — Beaten</span></div>`).join('')
-                        : `<div class="empty-state">No levels beaten yet.</div>`;
-                } else {
-                    box.innerHTML = summary.progress.length
-                        ? summary.progress.map(r => `<div class="completion-item" style="flex-direction:column;align-items:stretch;gap:8px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span class="completion-name">${escapeHtml(r.title)}</span><span class="completion-badge">${r.percentage}%</span></div><div class="card-progress" style="max-width:none;margin-top:0;"><div class="card-progress-track"><div class="card-progress-fill" style="width:${r.percentage}%"></div></div></div></div>`).join('')
-                        : `<div class="empty-state">No approved records yet.</div>`;
-                }
-            } catch (err) {
-                box.innerHTML = `<div class="empty-state">Could not load the list. Please try again.</div>`;
-                showToast('Could not load the list.', 'error');
-            }
+                let items = isBeaten ? summary.beaten.map(title => ({title, percentage:100})) : summary.progress;
+                if (isBeaten) items.sort((a,b) => { const la=levelsData.find(l=>normalizeLevelTitle(l.title)===normalizeLevelTitle(a.title)); const lb=levelsData.find(l=>normalizeLevelTitle(l.title)===normalizeLevelTitle(b.title)); return (Number(la?.rank)||999999)-(Number(lb?.rank)||999999); });
+                playerListState = {uid,type,page:1,items}; renderPlayerListPage();
+            } catch(err) { box.innerHTML = `<div class="empty-state">Could not load the list. Please try again.</div>`; showToast('Could not load the list.', 'error'); }
         }
+        function renderPlayerListPage() {
+            const {items,type,page} = playerListState; const box=document.getElementById('playerListBody'); const pages=Math.max(1,Math.ceil(items.length/5)); playerListState.page=Math.min(Math.max(1,page),pages);
+            const start=(playerListState.page-1)*5; const visible=items.slice(start,start+5);
+            box.innerHTML = visible.length ? visible.map(item => { const lvl=levelsData.find(l=>normalizeLevelTitle(l.title)===normalizeLevelTitle(item.title)); const click=lvl ? `onclick="closeModal('playerListModal');openLevelDetails('${lvl.id}')" role="button" tabindex="0"` : ''; return `<div class="completion-item" ${click} style="cursor:${lvl?'pointer':'default'};flex-direction:column;align-items:stretch;gap:7px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span class="completion-name">${escapeHtml(item.title)}</span><span class="completion-badge">${type==='beaten'?'✓ 100% — Beaten':item.percentage+'%'}</span></div>${type==='records'?`<div class="card-progress" style="max-width:none;margin-top:0;"><div class="card-progress-track"><div class="card-progress-fill" style="width:${item.percentage}%"></div></div></div>`:''}${lvl?'<small style="color:var(--accent-cyan);">Click to view level details →</small>':''}</div>`; }).join('') : `<div class="empty-state">${type==='beaten'?'No levels beaten yet.':'No approved records yet.'}</div>`;
+            document.getElementById('playerListPagination').innerHTML = `<button class="btn" onclick="changePlayerListPage(-1)" ${playerListState.page===1?'disabled':''}>Previous</button><button class="page-number" onclick="choosePlayerListPage()">${playerListState.page}/${pages}</button><button class="btn" onclick="changePlayerListPage(1)" ${playerListState.page===pages?'disabled':''}>Next</button>`;
+        }
+        function changePlayerListPage(delta){const pages=Math.max(1,Math.ceil(playerListState.items.length/5));playerListState.page=Math.min(pages,Math.max(1,playerListState.page+delta));renderPlayerListPage();}
+        function choosePlayerListPage(){const pages=Math.max(1,Math.ceil(playerListState.items.length/5));const raw=prompt(`Enter a page number (1-${pages}):`,String(playerListState.page));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>pages){showToast(`Page ${raw} does not exist. Choose a page from 1 to ${pages}.`,'warning');return;}playerListState.page=n;renderPlayerListPage();}
 
         // Admin password de Admin guardada en users/{uid} en cada acción admin
         async function verifyAdminSecretKey() {
@@ -2077,8 +2091,8 @@
             let count = 0;
             levelsData.forEach(level => {
                 const rank = Number(level.rank);
-                const blob = `${level.title} ${level.creator} ${level.verifier} ${level.victors || ''}`.toLowerCase();
-                const filterOk = currentFilter === 'all' || (currentFilter === 'top3' && rank <= 3) || (currentFilter === 'top10' && rank <= 10);
+                const blob = `${level.title} ${level.creator} ${level.verifier} ${level.victors || ''} ${rank}`.toLowerCase();
+                const filterOk = currentFilter === 'all' || (currentFilter === 'top3' && rank <= 3) || (currentFilter === 'top5' && rank <= 5) || (currentFilter === 'top10' && rank <= 10) || (/^\d+$/.test(currentFilter) && rank === Number(currentFilter));
                 if (!filterOk || !blob.includes(query)) return;
                 count++;
 
@@ -2172,50 +2186,33 @@
             }
         }
 
+        let activeVictorEntries = [];
+        function openLevelDetails(levelId) { const level=levelsData.find(l=>l.id===levelId); if(level) openLevelModal(level); }
+        function renderVictorPage(page=1) {
+            const box=document.getElementById('modalVictors'), pager=document.getElementById('modalVictorsPagination');
+            const pages=Math.max(1,Math.ceil(activeVictorEntries.length/5)); page=Math.max(1,Math.min(pages,page)); window.currentVictorPage=page;
+            const entries=activeVictorEntries.slice((page-1)*5,page*5);
+            box.innerHTML=entries.length?entries.map((entry,index)=>{const absolute=(page-1)*5+index+1;const medal=absolute===1?'gold':absolute===2?'silver':absolute===3?'bronze':'';const label=absolute===1?'1st':absolute===2?'2nd':absolute===3?'3rd':`${absolute}th`;return `<div class="completion-item"><span class="victor-rank ${medal}">${label}</span><span class="completion-name">${escapeHtml(entry.name)}</span>${entry.badge?`<span class="completion-badge">${escapeHtml(entry.badge)}</span>`:''}</div>`;}).join(''):`<div style="color:var(--text-secondary);font-style:italic;">None</div>`;
+            pager.innerHTML=pages>1?`<button class="btn" onclick="renderVictorPage(${page-1})" ${page===1?'disabled':''}>Previous</button><button class="page-number" onclick="chooseVictorPage()">${page}/${pages}</button><button class="btn" onclick="renderVictorPage(${page+1})" ${page===pages?'disabled':''}>Next</button>`:'';
+        }
+        function chooseVictorPage(){const pages=Math.max(1,Math.ceil(activeVictorEntries.length/5));const raw=prompt(`Enter a page number (1-${pages}):`,String(window.currentVictorPage||1));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>pages){showToast(`Page ${raw} does not exist.`,'warning');return;}renderVictorPage(n);}
         function openLevelModal(level) {
-            document.getElementById('modalImg').src = level.img;
+            document.getElementById('modalImg').src = level.img || '';
             document.getElementById('modalRank').textContent = `#${level.rank}`;
             document.getElementById('modalTitle').textContent = level.title;
-            const passedNames = currentUserProfile && Array.isArray(currentUserProfile.passedLevels) ? currentUserProfile.passedLevels : [];
-            const records = currentUserProfile && Array.isArray(currentUserProfile.levelRecords) ? currentUserProfile.levelRecords : [];
             const percentage = getUserLevelPercentage(level, currentUserProfile);
-            const passedMark = document.getElementById('modalPassedMark');
-            if (passedMark) {
-                passedMark.textContent = '';
-                passedMark.style.display = 'none';
-            }
-            const progressFill = document.getElementById('modalProgressFill');
-            const progressLabel = document.getElementById('modalProgressLabel');
-            const progressBox = document.getElementById('modalProgressBox');
-            if (progressFill) progressFill.style.width = `${percentage}%`;
-            if (progressLabel) progressLabel.textContent = `${percentage}%`;
-            if (progressBox) progressBox.style.display = currentUserProfile ? 'block' : 'none';
+            const passedMark = document.getElementById('modalPassedMark'); if (passedMark) { passedMark.textContent = ''; passedMark.style.display = 'none'; }
+            const progressFill = document.getElementById('modalProgressFill'), progressLabel = document.getElementById('modalProgressLabel'), progressBox = document.getElementById('modalProgressBox');
+            if (progressFill) progressFill.style.width = `${percentage}%`; if (progressLabel) progressLabel.textContent = `${percentage}%`; if (progressBox) progressBox.style.display = currentUserProfile ? 'block' : 'none';
             document.getElementById('modalCreatorLine').innerHTML = `${escapeHtml(displayCreatorLabel(level.creatorLabel))} <strong>${escapeHtml(level.creator)}</strong>`;
             document.getElementById('modalVerifier').textContent = level.verifier;
-            const levelIdBox = document.getElementById('modalLevelIdBox');
-            const levelIdValue = document.getElementById('modalLevelId');
-            if (levelIdBox && levelIdValue) {
-                const levelId = String(level.levelId || '').trim();
-                levelIdValue.textContent = levelId;
-                levelIdBox.style.display = levelId ? 'block' : 'none';
-            }
+            const levelIdBox = document.getElementById('modalLevelIdBox'), levelIdValue = document.getElementById('modalLevelId');
+            if (levelIdBox && levelIdValue) { const levelId = String(level.levelId || '').trim(); levelIdValue.textContent = levelId; levelIdBox.style.display = levelId ? 'block' : 'none'; }
             const legacyPts = Math.pow(Math.max(1, levelsData.length - (Number(level.rank) || levelsData.length) + 1), 2) * 10;
             document.getElementById('modalLevelPoints').textContent = `${Number(level.points ?? legacyPts).toLocaleString()} pts`;
-
-            const vBox = document.getElementById('modalVictors');
             const raw = (level.victors || 'None').trim();
-            if (!raw || raw.toLowerCase() === 'none' || raw.toLowerCase() === 'ninguno') {
-                vBox.innerHTML = `<div style="color:var(--text-secondary); font-style:italic;">None</div>`;
-            } else {
-                vBox.innerHTML = raw.split(',').map(v => v.trim()).filter(Boolean).map(entry => {
-                    if (entry.includes(':')) {
-                        const [b, p] = entry.split(':');
-                        return `<div class="completion-item"><span class="completion-name">${escapeHtml(p.trim())}</span><span class="completion-badge">${escapeHtml(b.trim())}</span></div>`;
-                    }
-                    return `<div class="completion-item"><span class="completion-name">${escapeHtml(entry)}</span></div>`;
-                }).join('');
-            }
-            openModal('levelModal');
+            activeVictorEntries = (!raw || raw.toLowerCase()==='none'||raw.toLowerCase()==='ninguno')?[]:raw.split(',').map(v=>v.trim()).filter(Boolean).map(entry=>{if(entry.includes(':')){const [badge,...name]=entry.split(':');return {badge:badge.trim(),name:name.join(':').trim()};}return {badge:'',name:entry};});
+            renderVictorPage(1); openModal('levelModal');
         }
 
         document.getElementById('searchInput').addEventListener('input', renderDemonList);
@@ -2599,8 +2596,9 @@
             const previous = select.value;
             const targets = usersData.filter(u => u.id && u.id !== ADMIN_UID);
             select.innerHTML = targets.map(u => `<option value="${escapeHtml(u.id)}">@${escapeHtml(u.username || 'Player')} (${escapeHtml(u.id.slice(0,8))})</option>`).join('');
+            select.onchange = () => { refreshMuteStatus(); refreshAccountModerationStatus(); };
             if (targets.some(u => u.id === previous)) select.value = previous;
-            refreshMuteStatus();
+            refreshMuteStatus(); refreshAccountModerationStatus();
         }
 
         async function getSubmissionRestriction(uid) {
@@ -2651,6 +2649,12 @@
                 status.textContent = data ? `Restricted: ${restrictionMessage(data)}` : 'This account currently has no active submission restriction.';
             } catch (err) { status.textContent = 'Could not read restriction status. Check Firestore rules.'; }
         }
+
+        async function getAccountModeration(uid){const snap=await db.collection('accountModeration').doc(uid).get();return snap.exists?snap.data():null;}
+        async function refreshAccountModerationStatus(){const uid=document.getElementById('muteTargetUid')?.value;const box=document.getElementById('accountModerationStatus');if(!uid||!box)return;try{const d=await getAccountModeration(uid);if(!d||d.acknowledged){box.textContent='No active warning or account ban.';return;}const until=d.type==='temporary'&&d.expiresAt?.toDate?` until ${d.expiresAt.toDate().toLocaleString()}`:'';box.textContent=`${String(d.type||'warning').toUpperCase()}${until}: ${d.reason||'No reason provided.'}`;}catch(e){box.textContent='Could not load account moderation status.';}}
+        async function applyAccountModeration(){if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;const uid=document.getElementById('muteTargetUid').value;const type=document.getElementById('moderationType').value;const reason=document.getElementById('muteReason').value.trim();if(!uid||uid===ADMIN_UID||!reason){showToast('Select a player and enter a moderation reason.','warning');return;}const target=usersData.find(u=>u.id===uid);const permanent=type==='permanent';const expiresAt=type==='temporary'?firebase.firestore.Timestamp.fromDate(new Date(Date.now()+Number(document.getElementById('accountBanDuration').value))):null;try{await db.collection('accountModeration').doc(uid).set({type,reason:reason.slice(0,300),targetUsername:target?.username||'Player',permanent,expiresAt,acknowledged:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.uid});showToast(type==='warning'?'Warning issued.':type==='temporary'?'Temporary account ban applied.':'Permanent account ban applied.');await refreshAccountModerationStatus();}catch(e){console.error(e);showToast('Could not save account moderation action. Check Firestore rules.','error');}}
+        async function clearAccountModeration(){if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;const uid=document.getElementById('muteTargetUid').value;if(!uid||uid===ADMIN_UID)return;try{await db.collection('accountModeration').doc(uid).delete();showToast('Account warning / ban cleared.');await refreshAccountModerationStatus();}catch(e){showToast('Could not clear account moderation.','error');}}
+        async function showAccountModerationOnLogin(uid){try{const d=await getAccountModeration(uid);if(!d||d.acknowledged)return false;const expiry=d.expiresAt?.toDate?d.expiresAt.toDate().getTime():0;if(d.type==='temporary'&&expiry<=Date.now()){await db.collection('accountModeration').doc(uid).delete();return false;}if(d.type==='warning'){const accepted=await new Promise(resolve=>{const ok=confirm(`COMMUNITY WARNING\n\nReason: ${d.reason||'No reason provided.'}\n\nBy pressing OK, you acknowledge this warning and agree to correct your behavior.`);resolve(ok);});if(accepted){await db.collection('accountModeration').doc(uid).update({acknowledged:true,acknowledgedAt:firebase.firestore.FieldValue.serverTimestamp()});return false;}await auth.signOut();return true;}const until=d.type==='temporary'&&d.expiresAt?.toDate?`\nUntil: ${d.expiresAt.toDate().toLocaleString()}`:'';alert(`${d.type==='permanent'?'PERMANENT ACCOUNT BAN':'TEMPORARY ACCOUNT BAN'}\n\nReason: ${d.reason||'No reason provided.'}${until}\n\nYou will be signed out.`);await auth.signOut();return true;}catch(e){console.warn('Moderation check failed',e);return false;}}
 
         async function applySubmissionMute() {
             if (!isUserAdmin()) { showToast('Only the administrator can manage submission restrictions.', 'error'); return; }
@@ -2730,7 +2734,7 @@
                 creator: document.getElementById('addCreator').value.trim(),
                 verifier: document.getElementById('addVerifier').value.trim(),
                 victors: document.getElementById('addVictors').value.trim() || 'None',
-                img: document.getElementById('addImgUrl').value.trim(),
+                img: (pendingSubmissionId && (submissionsData.find(s=>s.id===pendingSubmissionId)||{}).coverImageBase64) || document.getElementById('addImgUrl').value.trim(),
                 points: Math.max(0, parseInt(document.getElementById('addPoints').value, 10) || 0),
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
@@ -2898,12 +2902,24 @@
             }
         }
 
+        async function removeLevelFromAllPlayerRecords(level) {
+            const snap = await db.collection('users').get();
+            let batch = db.batch(), writes = 0;
+            for (const doc of snap.docs) {
+                const data=doc.data()||{}; const records=Array.isArray(data.levelRecords)?data.levelRecords:[]; const passed=Array.isArray(data.passedLevels)?data.passedLevels:[];
+                const keptRecords=records.filter(r=>!r || !((r.levelId && r.levelId===level.id) || normalizeLevelTitle(r.levelTitle)===normalizeLevelTitle(level.title)));
+                const keptPassed=passed.filter(n=>normalizeLevelTitle(n)!==normalizeLevelTitle(level.title));
+                if(keptRecords.length!==records.length || keptPassed.length!==passed.length){batch.update(doc.ref,{levelRecords:keptRecords,passedLevels:keptPassed});writes++;if(writes===450){await batch.commit();batch=db.batch();writes=0;}}
+            }
+            if(writes) await batch.commit();
+        }
+
         async function deleteLevel(id, title) {
             if (!(await verifyAdminSecretKey())) return;
             if (await askActionPrompt({title:'Delete Level', message:`Are you sure you want to delete "${title}"?`, accept:'Delete'}) !== true) return;
             const existing = levelsData.find(level => level.id === id);
             await db.collection('levels').doc(id).delete();
-            if (existing) await removePassedLevelTitle(existing.title);
+            if (existing) { await removePassedLevelTitle(existing.title); await removeLevelFromAllPlayerRecords(existing); }
             showToast("Level deleted.");
         }
 
@@ -2935,6 +2951,10 @@
             const type = document.getElementById('subType').value;
             document.getElementById('subExistingLevelGroup').style.display = type === 'completion' ? 'flex' : 'none';
             document.getElementById('subNewLevelFields').style.display = type === 'new_level' ? 'flex' : 'none';
+            document.getElementById('subRecordModeGroup').style.display = type === 'completion' ? 'flex' : 'none';
+            document.getElementById('subPercentageGroup').style.display = type === 'completion' && document.getElementById('subRecordMode').value !== 'beaten' ? 'flex' : 'none';
+            document.getElementById('subCoverGroup').style.display = type === 'new_level' ? 'flex' : 'none';
+            document.getElementById('subCoverFile').required = type === 'new_level';
         }
 
         function toggleRecordPercentageField() {
@@ -3000,18 +3020,13 @@
             }
 
             const file = document.getElementById('subImageFile').files[0];
-
+            const youtubeUrl = document.getElementById('subYoutubeUrl').value.trim();
             let imageBase64 = "";
-            if (file) {
-                if (file.size > 1024 * 1024) {
-                    showToast("The image exceeds 1 MB.", 'warning');
-                    return;
-                }
-                imageBase64 = await fileToBase64(file);
-            } else {
-                showToast("Attach an image proving that you completed the level.", 'warning');
-                return;
-            }
+            if (file) { if (file.size > 1024 * 1024) { showToast("The image exceeds 1 MB.", 'warning'); return; } imageBase64 = await fileToBase64(file); }
+            if (!imageBase64 && !youtubeUrl) { showToast("Provide an image proof or a YouTube link.", 'warning'); return; }
+            if (youtubeUrl && !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(youtubeUrl)) { showToast('Enter a valid YouTube URL.', 'warning'); return; }
+            let coverImageBase64 = '';
+            if (type === 'new_level') { const cover=document.getElementById('subCoverFile').files[0]; if(!cover){showToast('Upload a cover image for the new level.','warning');return;} if(cover.size>1024*1024){showToast('The cover image exceeds 1 MB.','warning');return;} coverImageBase64=await fileToBase64(cover); }
 
             const senderUsername = playerName;
 
@@ -3022,6 +3037,8 @@
                 senderUid: currentUser.uid,
                 status: 'pending',
                 imageBase64,
+                youtubeUrl,
+                coverImageBase64,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
 
@@ -3098,7 +3115,7 @@
                             <span style="font-size:0.8rem; color:var(--accent-cyan); font-weight:700;">Submitted by: @${escapeHtml(whoSent)}</span>
                         </div>
                         ${details}
-                        ${sub.imageBase64 ? `<img src="${sub.imageBase64}" class="submission-img" alt="Captura">` : ''}
+                        ${sub.imageBase64 ? `<img src="${sub.imageBase64}" class="submission-img" alt="Proof">` : ''}${sub.youtubeUrl ? `<p><a href="${escapeHtml(sub.youtubeUrl)}" target="_blank" rel="noopener">Open YouTube Proof</a></p>` : ''}${isNew && sub.coverImageBase64 ? `<img src="${sub.coverImageBase64}" class="submission-img" alt="Level cover">` : ''}
                         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
                             ${actionBtn}
                             <button type="button" class="btn btn-pink" onclick="deleteSingleSubmission('${sub.id}')">Delete</button>
