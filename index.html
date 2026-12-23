@@ -1018,6 +1018,7 @@
                     <button type="button" class="tab-btn" id="adminTabSubsBtn" onclick="switchAdminTab('subs')">Submissions (<span id="subsCountBadge">0</span>)</button>
                     <button type="button" class="tab-btn" id="adminTabMuteBtn" onclick="switchAdminTab('mute')">Submit Mutes</button>
                     <button type="button" class="tab-btn" id="adminTabProgressBtn" onclick="switchAdminTab('progress')">Player Progress</button>
+                    <button type="button" class="tab-btn" id="adminTabWebhooksBtn" onclick="switchAdminTab('webhooks')">Discord Webhooks</button>
                 </div>
 
                 <!-- Añadir nivel -->
@@ -1168,6 +1169,70 @@
                         </div>
                         <div id="adminPlayerProgressList" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;"></div>
                     </div>
+                </div>
+
+                <!-- Discord Webhooks: manual only, configurations stored in Firestore -->
+                <div id="adminWebhooksSection" style="display:none; flex-direction:column; gap:14px;">
+                    <div class="modal-section-box" style="display:flex;flex-direction:column;gap:8px;">
+                        <strong>Discord Webhooks — Manual Embed Sender</strong>
+                        <p style="margin:0;color:var(--text-secondary);font-size:.85rem;line-height:1.5;">Selecciona una configuración guardada o crea una nueva. Personaliza el Embed y pulsa <b>Send to Discord</b> cuando quieras. Nada se envía automáticamente al aprobar verificaciones o récords.</p>
+                        <small style="color:#ffca70;">Las configuraciones se guardan en Firestore. El Webhook URL es un secreto: limita el acceso a esta colección mediante reglas de Firestore solo para el UID administrador.</small>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex:2;">
+                            <label class="form-label" for="webhookSavedSelect">Saved configurations</label>
+                            <select class="form-select" id="webhookSavedSelect" onchange="selectSavedWebhookConfiguration(this.value)"><option value="">Loading configurations...</option></select>
+                        </div>
+                        <div class="form-group" style="justify-content:flex-end;">
+                            <label class="form-label">Manage</label>
+                            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                                <button type="button" class="btn btn-cyan" onclick="createNewWebhookConfiguration()">+ New</button>
+                                <button type="button" class="btn btn-pink" onclick="deleteWebhookConfiguration()">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label" for="webhookConfigName">Configuration name</label><input class="form-input" id="webhookConfigName" maxlength="60" placeholder="Example: Main server verification"></div>
+                        <div class="form-group"><label class="form-label" for="webhookEventType">Template type</label><select class="form-select" id="webhookEventType" onchange="updateWebhookTemplateType()"><option value="verification">NEW VERIFICATION</option><option value="record">NEW RECORD</option></select></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="webhookUrl">Discord Webhook URL</label>
+                        <input type="password" class="form-input" id="webhookUrl" autocomplete="off" placeholder="https://discord.com/api/webhooks/...">
+                        <small style="color:var(--text-secondary);">Se muestra oculto mientras lo escribes. Se guarda en Firestore al pulsar Save Configuration.</small>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label" for="webhookAuthor">Author</label><input class="form-input" id="webhookAuthor" maxlength="256" placeholder="Example: LIMON Records"></div>
+                        <div class="form-group"><label class="form-label" for="webhookAuthorIcon">Author Icon URL</label><input type="url" class="form-input" id="webhookAuthorIcon" placeholder="https://..."></div>
+                    </div>
+                    <div class="form-group"><label class="form-label" for="webhookTitle">Title</label><input class="form-input" id="webhookTitle" maxlength="256" placeholder="NEW VERIFICATION"></div>
+                    <div class="form-group"><label class="form-label" for="webhookTitleUrl">Title URL (optional)</label><input type="url" class="form-input" id="webhookTitleUrl" placeholder="https://..."></div>
+                    <div class="form-group"><label class="form-label" for="webhookDescription">Description</label><textarea class="form-textarea" id="webhookDescription" maxlength="4000" style="min-height:100px;" placeholder="Write your message here... You can use Discord Markdown."></textarea></div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label" for="webhookColor">Embed Color</label><input type="color" class="form-input" id="webhookColor" value="#f5c542" style="height:44px;padding:4px;"></div>
+                        <div class="form-group"><label class="form-label" for="webhookFooter">Footer</label><input class="form-input" id="webhookFooter" maxlength="2048" placeholder="Example: LIMON Geometry Dash"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label" for="webhookImage">Image URL (large image)</label><input type="url" class="form-input" id="webhookImage" placeholder="https://..."></div>
+                        <div class="form-group"><label class="form-label" for="webhookThumbnail">Thumbnail URL (small image)</label><input type="url" class="form-input" id="webhookThumbnail" placeholder="https://..."></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label" for="webhookFooterIcon">Footer Icon URL</label><input type="url" class="form-input" id="webhookFooterIcon" placeholder="https://..."></div>
+                        <div class="form-group"><label class="form-label" for="webhookFieldName">Field Name (optional)</label><input class="form-input" id="webhookFieldName" maxlength="256" placeholder="Player"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label" for="webhookFieldValue">Field Value (optional)</label><input class="form-input" id="webhookFieldValue" maxlength="1024" placeholder="PlayerName"></div>
+                        <div class="form-group" style="justify-content:center;"><label class="form-label">Options</label><label style="display:flex;align-items:center;gap:8px;color:var(--text-secondary);"><input type="checkbox" id="webhookFieldInline"> Display field inline</label><label style="display:flex;align-items:center;gap:8px;color:var(--text-secondary);"><input type="checkbox" id="webhookTimestamp" checked> Include timestamp</label></div>
+                    </div>
+                    <div class="modal-section-box" style="display:flex;flex-direction:column;gap:8px;">
+                        <strong>Live Preview</strong>
+                        <div id="webhookPreview" style="background:#202225;border-left:5px solid #f5c542;border-radius:5px;padding:14px;color:#dcddde;min-height:90px;overflow-wrap:anywhere;"><b>NEW VERIFICATION</b><p style="color:#aaa;">Your Embed preview will appear here.</p></div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-cyan" onclick="saveWebhookConfiguration()">Save Configuration</button>
+                        <button type="button" class="btn btn-green" onclick="sendWebhookEmbed()">Send to Discord</button>
+                        <button type="button" class="btn" onclick="clearWebhookEditor()">Clear Fields</button>
+                    </div>
+                    <small style="color:var(--text-secondary);">Save Configuration guarda o actualiza esta configuración en Firestore. Send to Discord publica exactamente el Embed actual. No se conecta con el botón de aprobar.</small>
                 </div>
 
                 <!-- Submissions -->
@@ -2257,6 +2322,182 @@
             hardContainer.innerHTML = renderRows(byHardest, p => p.points.toLocaleString(), 'pts');
         }
 
+        // Discord Webhooks: manual sending only; named configurations live in Firestore.
+        let activeWebhookEditor = 'verification';
+        let activeWebhookConfigId = null;
+        let webhookConfigsCache = [];
+        let webhookConfigsLoading = false;
+        const WEBHOOK_COLLECTION = 'discordWebhookConfigs';
+        const webhookFieldIds = ['webhookUrl','webhookAuthor','webhookAuthorIcon','webhookTitle','webhookTitleUrl','webhookDescription','webhookColor','webhookFooter','webhookImage','webhookThumbnail','webhookFooterIcon','webhookFieldName','webhookFieldValue','webhookFieldInline','webhookTimestamp'];
+        function switchWebhookEditor(type) {
+            activeWebhookEditor = type === 'record' ? 'record' : 'verification';
+            document.getElementById('webhookEventType').value = activeWebhookEditor;
+            document.getElementById('webhookTitle').placeholder = activeWebhookEditor === 'verification' ? 'NEW VERIFICATION' : 'NEW RECORD';
+            updateWebhookPreview();
+        }
+        function readWebhookEditor() {
+            const data = {};
+            webhookFieldIds.forEach(id => { const el = document.getElementById(id); data[id] = el.type === 'checkbox' ? el.checked : el.value; });
+            return data;
+        }
+        function applyWebhookEditor(data) {
+            webhookFieldIds.forEach(id => { const el = document.getElementById(id); if (!el) return; if (el.type === 'checkbox') el.checked = !!data[id]; else el.value = data[id] ?? ''; });
+            updateWebhookPreview();
+        }
+        function renderSavedWebhookConfigurations(selectedId = activeWebhookConfigId) {
+            const select = document.getElementById('webhookSavedSelect');
+            if (!select) return;
+            const sorted = [...webhookConfigsCache].sort((a,b) => String(a.configName || '').localeCompare(String(b.configName || '')));
+            select.innerHTML = '<option value="">— Select a configuration —</option>' + sorted.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.configName || 'Unnamed configuration')} (${c.eventType === 'record' ? 'NEW RECORD' : 'NEW VERIFICATION'})</option>`).join('');
+            select.value = sorted.some(c => c.id === selectedId) ? selectedId : '';
+        }
+        async function loadWebhookConfiguration() {
+            if (!isUserAdmin() || !currentUser) return;
+            const select = document.getElementById('webhookSavedSelect');
+            if (select) select.innerHTML = '<option value="">Loading configurations...</option>';
+            if (webhookConfigsLoading) return;
+            webhookConfigsLoading = true;
+            try {
+                const snap = await db.collection(WEBHOOK_COLLECTION).where('ownerUid', '==', currentUser.uid).get();
+                webhookConfigsCache = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderSavedWebhookConfigurations();
+                if (activeWebhookConfigId && webhookConfigsCache.some(c => c.id === activeWebhookConfigId)) {
+                    const config = webhookConfigsCache.find(c => c.id === activeWebhookConfigId);
+                    activeWebhookEditor = config.eventType === 'record' ? 'record' : 'verification';
+                    document.getElementById('webhookConfigName').value = config.configName || '';
+                    document.getElementById('webhookEventType').value = activeWebhookEditor;
+                    applyWebhookEditor(config.settings || {});
+                } else if (!activeWebhookConfigId) {
+                    clearWebhookEditor();
+                }
+            } catch (err) {
+                console.error('Could not load Discord webhook configurations:', err);
+                if (select) select.innerHTML = '<option value="">Could not load — check Firestore rules</option>';
+                showToast('Could not load webhook configurations from Firestore. Check its security rules.', 'error');
+            } finally { webhookConfigsLoading = false; }
+        }
+        function selectSavedWebhookConfiguration(id) {
+            activeWebhookConfigId = id || null;
+            const config = webhookConfigsCache.find(c => c.id === activeWebhookConfigId);
+            if (!config) { document.getElementById('webhookConfigName').value = ''; clearWebhookEditor(); return; }
+            activeWebhookEditor = config.eventType === 'record' ? 'record' : 'verification';
+            document.getElementById('webhookConfigName').value = config.configName || '';
+            document.getElementById('webhookEventType').value = activeWebhookEditor;
+            applyWebhookEditor(config.settings || {});
+        }
+        function createNewWebhookConfiguration() {
+            activeWebhookConfigId = null;
+            document.getElementById('webhookSavedSelect').value = '';
+            document.getElementById('webhookConfigName').value = '';
+            activeWebhookEditor = 'verification';
+            document.getElementById('webhookEventType').value = 'verification';
+            clearWebhookEditor();
+            document.getElementById('webhookConfigName').focus();
+            showToast('New configuration ready. Give it a name and save it.', 'success');
+        }
+        function updateWebhookTemplateType() {
+            activeWebhookEditor = document.getElementById('webhookEventType').value === 'record' ? 'record' : 'verification';
+            if (!document.getElementById('webhookTitle').value.trim()) document.getElementById('webhookTitle').placeholder = activeWebhookEditor === 'verification' ? 'NEW VERIFICATION' : 'NEW RECORD';
+            updateWebhookPreview();
+        }
+        async function saveWebhookConfiguration() {
+            if (!isUserAdmin() || !currentUser) { showToast('Administrator access required.', 'error'); return; }
+            if (!await verifyAdminSecretKey()) return;
+            const configName = document.getElementById('webhookConfigName').value.trim();
+            if (!configName) { showToast('Enter a name for this configuration.', 'warning'); return; }
+            const settings = readWebhookEditor();
+            const eventType = document.getElementById('webhookEventType').value === 'record' ? 'record' : 'verification';
+            const payload = { ownerUid: currentUser.uid, configName: configName.slice(0,60), eventType, settings, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+            try {
+                let ref;
+                if (activeWebhookConfigId) {
+                    ref = db.collection(WEBHOOK_COLLECTION).doc(activeWebhookConfigId);
+                    await ref.set(payload, { merge: true });
+                } else {
+                    payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+                    ref = await db.collection(WEBHOOK_COLLECTION).add(payload);
+                    activeWebhookConfigId = ref.id;
+                }
+                const existing = webhookConfigsCache.findIndex(c => c.id === activeWebhookConfigId);
+                const local = { id: activeWebhookConfigId, ...payload, settings };
+                if (existing >= 0) webhookConfigsCache[existing] = local; else webhookConfigsCache.push(local);
+                renderSavedWebhookConfigurations(activeWebhookConfigId);
+                showToast('Configuration saved to Firestore.', 'success');
+            } catch (err) {
+                console.error('Could not save Discord webhook configuration:', err);
+                showToast('Could not save to Firestore. Check the collection security rules.', 'error');
+            }
+        }
+        async function deleteWebhookConfiguration() {
+            if (!activeWebhookConfigId) { showToast('Select a saved configuration first.', 'warning'); return; }
+            if (!isUserAdmin() || !currentUser || !await verifyAdminSecretKey()) return;
+            const config = webhookConfigsCache.find(c => c.id === activeWebhookConfigId);
+            if (!config) return;
+            const confirmed = await askActionPrompt({ title: 'Delete webhook configuration?', message: `Delete “${config.configName || 'Unnamed configuration'}” from Firestore?`, input: false, accept: 'Delete' });
+            if (!confirmed) return;
+            try {
+                await db.collection(WEBHOOK_COLLECTION).doc(activeWebhookConfigId).delete();
+                webhookConfigsCache = webhookConfigsCache.filter(c => c.id !== activeWebhookConfigId);
+                activeWebhookConfigId = null;
+                renderSavedWebhookConfigurations('');
+                createNewWebhookConfiguration();
+                showToast('Configuration deleted.', 'success');
+            } catch (err) { console.error(err); showToast('Could not delete configuration from Firestore.', 'error'); }
+        }
+        function clearWebhookEditor() {
+            const defaults = { webhookTitle: activeWebhookEditor === 'verification' ? 'NEW VERIFICATION' : 'NEW RECORD', webhookColor: '#f5c542', webhookTimestamp: true };
+            applyWebhookEditor(defaults);
+        }
+        function updateWebhookPreview() {
+            const d = readWebhookEditor();
+            const color = /^#[0-9a-f]{6}$/i.test(d.webhookColor) ? d.webhookColor : '#f5c542';
+            const safe = value => escapeHtml(String(value || ''));
+            let html = `<div style="border-left:5px solid ${color};padding-left:12px;">`;
+            if (d.webhookAuthor) html += `<div style="font-size:.78rem;color:#bbb;margin-bottom:8px;">${safe(d.webhookAuthor)}</div>`;
+            html += `<div style="font-size:1.08rem;font-weight:700;margin-bottom:8px;">${safe(d.webhookTitle || (activeWebhookEditor === 'verification' ? 'NEW VERIFICATION' : 'NEW RECORD'))}</div>`;
+            if (d.webhookThumbnail) html += `<img src="${safe(d.webhookThumbnail)}" alt="Thumbnail" style="float:right;max-width:76px;max-height:76px;object-fit:cover;border-radius:4px;margin:0 0 8px 10px;">`;
+            if (d.webhookDescription) html += `<div style="white-space:pre-wrap;margin-bottom:10px;">${safe(d.webhookDescription)}</div>`;
+            if (d.webhookFieldName || d.webhookFieldValue) html += `<div style="margin:8px 0;"><b>${safe(d.webhookFieldName || 'Field')}</b><div>${safe(d.webhookFieldValue)}</div></div>`;
+            if (d.webhookImage) html += `<img src="${safe(d.webhookImage)}" alt="Embed image" style="display:block;max-width:100%;max-height:180px;object-fit:contain;margin-top:10px;border-radius:4px;">`;
+            if (d.webhookFooter) html += `<div style="font-size:.75rem;color:#aaa;margin-top:12px;">${safe(d.webhookFooter)}</div>`;
+            if (d.webhookTimestamp) html += `<div style="font-size:.7rem;color:#888;margin-top:5px;">${new Date().toLocaleString()}</div>`;
+            html += '</div>';
+            document.getElementById('webhookPreview').style.borderLeftColor = color;
+            document.getElementById('webhookPreview').innerHTML = html;
+        }
+        async function sendWebhookEmbed() {
+            const d = readWebhookEditor();
+            const url = String(d.webhookUrl || '').trim();
+            if (!/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+(?:\?.*)?$/i.test(url)) {
+                showToast('Paste a valid Discord Webhook URL first.', 'warning'); return;
+            }
+            if (!d.webhookTitle && !d.webhookDescription) { showToast('Add a title or description to the Embed.', 'warning'); return; }
+            const color = /^#[0-9a-f]{6}$/i.test(d.webhookColor) ? parseInt(d.webhookColor.slice(1), 16) : 0xf5c542;
+            const embed = { color };
+            if (d.webhookAuthor) embed.author = { name: d.webhookAuthor.slice(0,256), ...(d.webhookAuthorIcon ? { icon_url: d.webhookAuthorIcon } : {}) };
+            if (d.webhookTitle) embed.title = d.webhookTitle.slice(0,256);
+            if (d.webhookTitleUrl) embed.url = d.webhookTitleUrl;
+            if (d.webhookDescription) embed.description = d.webhookDescription.slice(0,4000);
+            if (d.webhookThumbnail) embed.thumbnail = { url: d.webhookThumbnail };
+            if (d.webhookImage) embed.image = { url: d.webhookImage };
+            if (d.webhookFooter) embed.footer = { text: d.webhookFooter.slice(0,2048), ...(d.webhookFooterIcon ? { icon_url: d.webhookFooterIcon } : {}) };
+            if (d.webhookFieldName || d.webhookFieldValue) {
+                if (!d.webhookFieldName || !d.webhookFieldValue) { showToast('Complete both Field Name and Field Value, or leave both empty.', 'warning'); return; }
+                embed.fields = [{ name: d.webhookFieldName.slice(0,256), value: d.webhookFieldValue.slice(0,1024), inline: !!d.webhookFieldInline }];
+            }
+            if (d.webhookTimestamp) embed.timestamp = new Date().toISOString();
+            try {
+                const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ embeds: [embed] }) });
+                if (!response.ok) throw new Error(`Discord returned ${response.status}`);
+                showToast('Embed sent to Discord!', 'success');
+            } catch (err) {
+                console.error('Discord webhook error:', err);
+                showToast('Could not send. Check the URL, internet connection, and Discord webhook.', 'error');
+            }
+        }
+        document.addEventListener('input', event => { if (event.target && event.target.closest('#adminWebhooksSection')) updateWebhookPreview(); });
+        document.addEventListener('change', event => { if (event.target && event.target.closest('#adminWebhooksSection')) updateWebhookPreview(); });
+
         // Admin niveles (cada acción pide clave secreta)
         function switchAdminTab(tab) {
             document.getElementById('adminTabAddBtn').classList.toggle('active', tab === 'add');
@@ -2264,12 +2505,15 @@
             document.getElementById('adminTabSubsBtn').classList.toggle('active', tab === 'subs');
             document.getElementById('adminTabMuteBtn').classList.toggle('active', tab === 'mute');
             document.getElementById('adminTabProgressBtn').classList.toggle('active', tab === 'progress');
+            document.getElementById('adminTabWebhooksBtn').classList.toggle('active', tab === 'webhooks');
 
             document.getElementById('adminAddLevelForm').style.display = tab === 'add' ? 'flex' : 'none';
             document.getElementById('adminEditSection').style.display = tab === 'edit' ? 'flex' : 'none';
             document.getElementById('adminSubsSection').style.display = tab === 'subs' ? 'flex' : 'none';
             document.getElementById('adminMuteSection').style.display = tab === 'mute' ? 'flex' : 'none';
             document.getElementById('adminProgressSection').style.display = tab === 'progress' ? 'flex' : 'none';
+            document.getElementById('adminWebhooksSection').style.display = tab === 'webhooks' ? 'flex' : 'none';
+            if (tab === 'webhooks') loadWebhookConfiguration();
             if (tab === 'mute') populateMuteTargetDropdown();
             if (tab === 'progress') populateAdminProgressDropdown();
         }
