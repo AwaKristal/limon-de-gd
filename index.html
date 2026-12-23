@@ -1181,8 +1181,7 @@
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                             <button type="button" class="btn btn-pink" onclick="applySelectedModeration()">Apply Sanction</button>
-                            <button type="button" class="btn btn-cyan" onclick="clearAccountModeration()">Clear Warning / Ban</button>
-                            <button type="button" class="btn btn-cyan" onclick="removeSubmissionMute()">Remove Submit Mute</button>
+                            <button type="button" class="btn btn-cyan" onclick="clearSelectedModeration()">Clear Sanction</button>
                             <button type="button" class="btn" onclick="refreshMuteStatus();refreshAccountModerationStatus()">Refresh status</button>
                         </div>
                         <div id="accountModerationStatus" style="font-size:.88rem;color:var(--text-secondary);margin-bottom:8px;white-space:pre-line;">Select a player to view account moderation status.</div>
@@ -2713,7 +2712,32 @@
         }
         async function applySelectedModeration(){const type=document.getElementById('moderationType').value;if(type==='submit_mute')return applySubmissionMute();return applyAccountModeration();}
         async function applyAccountModeration(){if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;const uid=document.getElementById('muteTargetUid').value;const type=document.getElementById('moderationType').value;const reason=document.getElementById('muteReason').value.trim();if(!uid||uid===ADMIN_UID||!reason){showToast('Select a player and enter a moderation reason.','warning');return;}const target=usersData.find(u=>u.id===uid);const expiresAt=type==='temporary'?firebase.firestore.Timestamp.fromDate(new Date(Date.now()+Number(document.getElementById('moderationDuration').value))):null;try{await db.collection('accountModeration').doc(uid).set({type,reason:reason.slice(0,300),targetUsername:target?.username||'Player',permanent:type==='permanent',expiresAt,acknowledged:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.uid});showToast(type==='warning'?'Warning issued.':type==='temporary'?'Temporary account ban applied.':'Permanent account ban applied.');await refreshAccountModerationStatus();}catch(e){console.error(e);showToast('Could not save account sanction. Check Firestore rules for accountModeration.','error');}}
-        async function clearAccountModeration(){if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;const uid=document.getElementById('muteTargetUid').value;if(!uid||uid===ADMIN_UID)return;try{await db.collection('accountModeration').doc(uid).delete();showToast('Warning / account ban cleared.');await refreshAccountModerationStatus();}catch(e){showToast('Could not clear account moderation.','error');}}
+        async function clearSelectedModeration(){
+            if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;
+            const uid=document.getElementById('muteTargetUid').value;
+            if(!uid||uid===ADMIN_UID){showToast('Select a valid player account.','warning');return;}
+            try{
+                const results=await Promise.allSettled([
+                    db.collection('accountModeration').doc(uid).delete(),
+                    db.collection('submissionRestrictions').doc(uid).delete()
+                ]);
+                const failed=results.some(result=>result.status==='rejected');
+                if(failed){
+                    console.error('Some moderation records could not be cleared:',results);
+                    showToast('Some sanctions could not be cleared. Check Firestore permissions.','error');
+                }else{
+                    showToast('All sanctions cleared for this player.');
+                }
+                await Promise.all([refreshMuteStatus(),refreshAccountModerationStatus()]);
+            }catch(e){
+                console.error(e);
+                showToast('Could not clear sanctions. Check Firestore permissions.','error');
+            }
+        }
+
+        // Backward-compatible aliases for older UI references.
+        async function clearAccountModeration(){return clearSelectedModeration();}
+        async function removeSubmissionMute(){return clearSelectedModeration();}
         async function showAccountModerationOnLogin(uid){try{const d=await getAccountModeration(uid);if(!d)return false;const expiry=timestampMs(d.expiresAt);if(d.type==='temporary'&&expiry&&expiry<=Date.now()){return false;}if(d.type==='warning'){if(d.acknowledged)return false;const accepted=confirm(`COMMUNITY WARNING\n\nReason: ${d.reason||'No reason provided.'}\n\nPress OK to acknowledge this warning and agree to correct your behavior.`);if(accepted){await db.collection('accountModeration').doc(uid).update({acknowledged:true,acknowledgedAt:firebase.firestore.FieldValue.serverTimestamp()});return false;}await auth.signOut();return true;}document.getElementById('accountBanLobbyTitle').textContent=d.type==='permanent'?'Permanent Account Ban':'Temporary Account Ban';document.getElementById('accountBanLobbyReason').textContent='Reason: '+(d.reason||'No reason provided.');const countdown=document.getElementById('accountBanLobbyCountdown');const update=()=>{if(countdown)countdown.textContent=d.type==='permanent'?'Duration: Permanent':'Time remaining: '+formatRemaining(expiry-Date.now());};update();if(window.accountBanTicker)clearInterval(window.accountBanTicker);if(d.type==='temporary')window.accountBanTicker=setInterval(update,1000);openModal('accountBanLobbyModal');return true;}catch(e){console.warn('Moderation check failed',e);return false;}}
         let activeSubmitMuteData=null,submitMuteTicker=null;
         async function syncActiveSubmitMute(showLobby=false){if(!currentUser||isUserAdmin())return;try{const data=await getSubmissionRestriction(currentUser.uid);activeSubmitMuteData=data;if(submitMuteTicker)clearInterval(submitMuteTicker);const btn=document.getElementById('activeSubmitMuteButton');if(!data){if(btn)btn.style.display='none';return;}if(btn)btn.style.display='inline-flex';const update=()=>{const expiry=timestampMs(data.expiresAt);const remaining=data.permanent?'Permanent':formatRemaining(expiry-Date.now());const counter=document.getElementById('activeSubmitMuteCountdown');if(counter)counter.textContent=remaining;if(!data.permanent&&expiry&&expiry<=Date.now()){clearInterval(submitMuteTicker);activeSubmitMuteData=null;if(btn)btn.style.display='none';}};update();submitMuteTicker=setInterval(update,1000);if(showLobby&&!sessionStorage.getItem('submitMuteSeen_'+currentUser.uid))openSubmitMuteLobby(data);}catch(e){console.warn('Could not sync submit mute',e);}}
