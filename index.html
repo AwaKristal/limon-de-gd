@@ -68,6 +68,8 @@
         .orb-1 { width: 420px; height: 420px; background: var(--accent-pink); top: -120px; left: 15%; }
         .orb-2 { width: 480px; height: 480px; background: var(--accent-cyan); top: -80px; right: 12%; }
 
+        .moderation-mini-item{display:flex;flex-direction:column;gap:5px;padding:10px 11px;border:1px solid var(--border-subtle);border-radius:11px;background:rgba(5,8,16,.45);font-size:.8rem;min-width:0}.moderation-mini-item span{color:#e2e8f0;overflow-wrap:anywhere}.moderation-mini-item small{color:var(--text-secondary);font-size:.72rem}
+
         /* Top Nav */
         .top-nav {
             position: fixed;
@@ -937,6 +939,10 @@
 
     <div class="modal-backdrop" id="rulesModal" aria-hidden="true"><div class="modal-card" style="max-width:620px;"><button class="modal-close" onclick="closeModal('rulesModal')">&times;</button><div class="modal-body"><h2 class="modal-title">Community Rules</h2><div class="modal-section-box"><ol style="padding-left:22px;line-height:1.85;color:#e2e8f0;"><li><b>No spam.</b> Do not spam Submit Record or Submit New Level requests.</li><li><b>Real proof only.</b> Submit genuine, clear proof. Do not fake, edit, or misrepresent completions.</li><li><b>Appropriate profiles.</b> No inappropriate topics on usernames, bios, profile pictures.</li><li><b>Respect others.</b> No harassment, impersonation, threats, or targeted abuse.</li><li><b>Relevant submissions.</b> Submit only valid Geometry Dash completions and accurate level information.</li><li><b>No exploits.</b> Do not abuse bugs, duplicate submissions, or attempt to bypass moderation.</li><li><b>Follow staff decisions.</b> Moderation actions may include warnings, temporary account bans, permanent account bans, and submission mutes.</li></ol></div><p style="color:var(--text-secondary);font-size:.82rem;">Repeated or serious violations may result in stronger moderation actions.</p></div></div></div>
 
+    <div class="modal-backdrop" id="accountBanLobbyModal" aria-hidden="true"><div class="modal-card" style="max-width:520px;"><div class="modal-body"><h2 class="modal-title" id="accountBanLobbyTitle" style="color:#ff9fbe;">Account Restricted</h2><div class="modal-section-box"><p id="accountBanLobbyReason" style="margin:0 0 12px;color:#e2e8f0;white-space:pre-line;"></p><strong id="accountBanLobbyCountdown" style="color:#67e8f9;"></strong></div><p style="color:var(--text-secondary);font-size:.85rem;">Your account cannot access the website while this sanction is active.</p><button type="button" class="btn btn-pink" style="width:100%;justify-content:center;" onclick="logoutUser()">Log Out</button></div></div></div>
+
+    <div class="modal-backdrop" id="submitMuteLobbyModal" aria-hidden="true"><div class="modal-card" style="max-width:520px;"><div class="modal-body"><h2 class="modal-title" style="color:#ff9fbe;">Submission Mute Active</h2><div class="modal-section-box"><p id="submitMuteLobbyReason" style="margin:0 0 12px;color:#e2e8f0;white-space:pre-line;"></p><strong id="submitMuteLobbyCountdown" style="color:#67e8f9;"></strong></div><p style="color:var(--text-secondary);font-size:.85rem;">You can still browse the Demon List, but you cannot submit records or new levels until this restriction expires.</p><button type="button" class="btn btn-cyan" style="width:100%;justify-content:center;" onclick="acknowledgeSubmitMuteLobby()">I Understand</button></div></div></div>
+
     <!-- ==================== MODAL LEVELS BEATEN / RECORDS ==================== -->
     <div class="modal-backdrop" id="playerListModal" aria-hidden="true">
         <div class="modal-card" style="max-width: 500px;">
@@ -1012,7 +1018,8 @@
                     <div class="form-group">
                         <label class="form-label">Proof (Max 1 MB)</label>
                         <input type="file" class="form-input" id="subImageFile" accept="image/*">
-                        <label class="form-label" style="margin-top:8px;">Or YouTube Link</label>
+                        <div style="margin-top:10px;font-weight:800;color:var(--text-secondary);">Or</div>
+                        <label class="form-label" style="margin-top:2px;">YouTube Link</label>
                         <input type="url" class="form-input" id="subYoutubeUrl" placeholder="https://www.youtube.com/watch?v=...">
                         <small style="color:var(--text-secondary);">Provide either an image proof or a YouTube link.</small>
                     </div>
@@ -1152,30 +1159,34 @@
                             <label class="form-label">Player account</label>
                             <select class="form-select" id="muteTargetUid"></select>
                         </div>
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label class="form-label">Submission Mute Duration</label>
-                                <select class="form-select" id="muteDuration">
-                                    <option value="3600000">1 hour</option>
-                                    <option value="86400000">24 hours</option>
-                                    <option value="604800000">7 days</option>
-                                    <option value="permanent">Permanent</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">Reason (shown to player)</label>
-                                <input type="text" class="form-input" id="muteReason" maxlength="300" placeholder="Explain why submissions are restricted">
-                            </div>
+                        <div class="form-group">
+                            <label class="form-label">Select sanction type</label>
+                            <select class="form-select" id="moderationType" onchange="updateModerationDurationControl()">
+                                <option value="submit_mute">Submit Mute</option>
+                                <option value="warning">Warning</option>
+                                <option value="temporary">Temp Ban</option>
+                                <option value="permanent">Perma Ban</option>
+                            </select>
+                            <small style="color:var(--text-secondary);">Submit Mute blocks submissions only. Temp Ban and Perma Ban block account access.</small>
                         </div>
-                        <div class="form-row"><div class="form-group"><label class="form-label">Account Action</label><select class="form-select" id="moderationType"><option value="warning">Warning</option><option value="temporary">Temporary Account Ban</option><option value="permanent">Permanent Account Ban</option></select></div><div class="form-group"><label class="form-label">Ban Duration</label><select class="form-select" id="accountBanDuration"><option value="3600000">1 hour</option><option value="86400000">24 hours</option><option value="604800000">7 days</option><option value="2592000000">30 days</option></select></div></div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn btn-pink" onclick="applyAccountModeration()">Apply Account Action</button><button type="button" class="btn btn-cyan" onclick="clearAccountModeration()">Clear Warning / Ban</button></div>
-                        <div id="accountModerationStatus" style="font-size:.88rem;color:var(--text-secondary);margin-bottom:10px;">Select a player to view account moderation status.</div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button type="button" class="btn btn-pink" onclick="applySubmissionMute()">Apply submission mute</button>
-                            <button type="button" class="btn btn-cyan" onclick="removeSubmissionMute()">Remove submission mute</button>
-                            <button type="button" class="btn" onclick="refreshMuteStatus()">Refresh status</button>
+                        <div class="form-group" id="moderationDurationGroup">
+                            <label class="form-label" id="moderationDurationLabel">Sanction duration</label>
+                            <select class="form-select" id="moderationDuration">
+                                <option value="3600000">1 hour</option><option value="86400000">24 hours</option><option value="604800000">7 days</option><option value="2592000000">30 days</option><option value="permanent">Permanent</option>
+                            </select>
                         </div>
-                        <div id="muteTargetStatus" style="font-size:.9rem;color:var(--text-secondary);">Choose an account to view its restriction status.</div>
+                        <div class="form-group">
+                            <label class="form-label">Reason (shown to the player)</label>
+                            <textarea class="form-input" id="muteReason" maxlength="300" rows="3" placeholder="Clearly explain which rule was violated and why this sanction was applied."></textarea>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <button type="button" class="btn btn-pink" onclick="applySelectedModeration()">Apply Sanction</button>
+                            <button type="button" class="btn btn-cyan" onclick="clearAccountModeration()">Clear Warning / Ban</button>
+                            <button type="button" class="btn btn-cyan" onclick="removeSubmissionMute()">Remove Submit Mute</button>
+                            <button type="button" class="btn" onclick="refreshMuteStatus();refreshAccountModerationStatus()">Refresh status</button>
+                        </div>
+                        <div id="accountModerationStatus" style="font-size:.88rem;color:var(--text-secondary);margin-bottom:8px;white-space:pre-line;">Select a player to view account moderation status.</div>
+                        <div id="muteTargetStatus" style="font-size:.9rem;color:var(--text-secondary);">Choose an account to view its submission mute status.</div>
                     </div>
                 </div>
 
@@ -1694,6 +1705,7 @@
             const moderationBlocked = await showAccountModerationOnLogin(user.uid);
             if (moderationBlocked) return;
             renderLoggedInNav();
+            syncActiveSubmitMute(true);
             updateHeroStats();
             renderDemonList();
 
@@ -1725,6 +1737,7 @@
                     </div>
                 </div>
                 <button class="btn btn-green" onclick="openSubmissionModal()">+ Submit Record</button>
+                <button class="btn btn-pink" id="activeSubmitMuteButton" style="display:none;" onclick="openActiveSubmitMuteDetails()">Submit Mute: <span id="activeSubmitMuteCountdown">--:--</span></button>
                 <button class="btn btn-pink" onclick="logoutUser()">Log Out</button>
             `;
             if (isUserAdmin()) {
@@ -2655,18 +2668,65 @@
         }
 
         async function getAccountModeration(uid){const snap=await db.collection('accountModeration').doc(uid).get();return snap.exists?snap.data():null;}
-        function updateModerationDurationControl(){const type=document.getElementById('moderationType')?.value;const duration=document.getElementById('accountBanDuration');if(!duration)return;duration.disabled=type!=='temporary';duration.closest('.form-group')?.classList.toggle('is-disabled',type!=='temporary');}
-        async function refreshAccountModerationStatus(){const uid=document.getElementById('muteTargetUid')?.value;const box=document.getElementById('accountModerationStatus');if(!uid||!box)return;try{const d=await getAccountModeration(uid);if(!d){box.textContent='No active warning or account ban.';return;}const expiry=d.expiresAt?.toDate?d.expiresAt.toDate().getTime():0;if(d.type==='temporary'&&expiry&&expiry<=Date.now()){box.textContent='Previous temporary ban has expired.';return;}const until=d.type==='temporary'&&expiry?`\nExpires: ${new Date(expiry).toLocaleString()}`:'';const acknowledged=d.type==='warning'&&d.acknowledged?' (Acknowledged)':'';box.textContent=`${String(d.type||'warning').toUpperCase()}${acknowledged}\nReason: ${d.reason||'No reason provided.'}${until}`;}catch(e){box.textContent='Could not load account moderation status. Check Firestore permissions.';}}
-        async function applyAccountModeration(){if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;const uid=document.getElementById('muteTargetUid').value;const type=document.getElementById('moderationType').value;const reason=document.getElementById('muteReason').value.trim();if(!uid||uid===ADMIN_UID||!reason){showToast('Select a player and enter a moderation reason.','warning');return;}const target=usersData.find(u=>u.id===uid);const permanent=type==='permanent';const expiresAt=type==='temporary'?firebase.firestore.Timestamp.fromDate(new Date(Date.now()+Number(document.getElementById('accountBanDuration').value))):null;try{await db.collection('accountModeration').doc(uid).set({type,reason:reason.slice(0,300),targetUsername:target?.username||'Player',permanent,expiresAt,acknowledged:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.uid});showToast(type==='warning'?'Warning issued.':type==='temporary'?'Temporary account ban applied.':'Permanent account ban applied.');await refreshAccountModerationStatus();}catch(e){console.error(e);showToast('Could not save account moderation action. Check Firestore rules.','error');}}
-        async function clearAccountModeration(){if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;const uid=document.getElementById('muteTargetUid').value;if(!uid||uid===ADMIN_UID)return;try{await db.collection('accountModeration').doc(uid).delete();showToast('Account warning / ban cleared.');await refreshAccountModerationStatus();}catch(e){showToast('Could not clear account moderation.','error');}}
-        async function showAccountModerationOnLogin(uid){try{const d=await getAccountModeration(uid);if(!d||d.acknowledged)return false;const expiry=d.expiresAt?.toDate?d.expiresAt.toDate().getTime():0;if(d.type==='temporary'&&expiry<=Date.now()){await db.collection('accountModeration').doc(uid).delete();return false;}if(d.type==='warning'){const accepted=await new Promise(resolve=>{const ok=confirm(`COMMUNITY WARNING\n\nReason: ${d.reason||'No reason provided.'}\n\nBy pressing OK, you acknowledge this warning and agree to correct your behavior.`);resolve(ok);});if(accepted){await db.collection('accountModeration').doc(uid).update({acknowledged:true,acknowledgedAt:firebase.firestore.FieldValue.serverTimestamp()});return false;}await auth.signOut();return true;}const until=d.type==='temporary'&&d.expiresAt?.toDate?`\nUntil: ${d.expiresAt.toDate().toLocaleString()}`:'';alert(`${d.type==='permanent'?'PERMANENT ACCOUNT BAN':'TEMPORARY ACCOUNT BAN'}\n\nReason: ${d.reason||'No reason provided.'}${until}\n\nYou will be signed out.`);await auth.signOut();return true;}catch(e){console.warn('Moderation check failed',e);return false;}}
+        function updateModerationDurationControl(){
+            const type=document.getElementById('moderationType')?.value;
+            const group=document.getElementById('moderationDurationGroup');
+            const label=document.getElementById('moderationDurationLabel');
+            const duration=document.getElementById('moderationDuration');
+            const timed=type==='submit_mute'||type==='temporary';
+            if(group)group.style.display=timed?'block':'none';
+            if(label)label.textContent=type==='submit_mute'?'Submit Mute duration':'Temporary ban duration';
+            if(duration){duration.innerHTML=type==='submit_mute'?'<option value="3600000">1 hour</option><option value="86400000">24 hours</option><option value="604800000">7 days</option><option value="permanent">Permanent</option>':'<option value="3600000">1 hour</option><option value="86400000">24 hours</option><option value="604800000">7 days</option><option value="2592000000">30 days</option>';}
+        }
+        function timestampMs(value){return value?.toDate?value.toDate().getTime():0;}
+        function formatRemaining(ms){if(ms<=0)return 'Expired';const sec=Math.floor(ms/1000),d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;return `${d?d+'d ':''}${h}h ${m}m ${s}s`;}
+        let moderationStatusTicker = null;
+        async function refreshAccountModerationStatus(){
+            const uid=document.getElementById('muteTargetUid')?.value;
+            const box=document.getElementById('accountModerationStatus');
+            if(!box)return;
+            if(moderationStatusTicker){clearInterval(moderationStatusTicker);moderationStatusTicker=null;}
+            if(!uid){box.innerHTML='<div style="color:var(--text-secondary);font-size:.82rem;">Select a player to view their account status.</div>';return;}
+            try{
+                const [accountData,submitMute]=await Promise.all([getAccountModeration(uid),getSubmissionRestriction(uid)]);
+                const warningPending=accountData?.type==='warning'&&!accountData.acknowledged;
+                const accountExpiry=timestampMs(accountData?.expiresAt);
+                const activeTempBan=accountData?.type==='temporary'&&accountExpiry>Date.now();
+                const activePermaBan=accountData?.type==='permanent';
+                const activeSubmitMute=!!submitMute;
+                const hasStatus=warningPending||activeTempBan||activePermaBan||activeSubmitMute;
+                if(!hasStatus){box.innerHTML='<div style="display:flex;align-items:center;gap:8px;color:#34d399;font-size:.84rem;font-weight:800;"><span>●</span> No Active Restrictions</div>';return;}
+                const cards=[];
+                if(warningPending)cards.push(`<div class="moderation-mini-item" style="border-color:rgba(251,191,36,.35);"><strong style="color:#fbbf24;">⚠ Warning</strong><span>${escapeHtml(accountData.reason||'No reason provided.')}</span><small>Awaiting player acknowledgement</small></div>`);
+                if(activeSubmitMute)cards.push(`<div class="moderation-mini-item" style="border-color:rgba(251,113,133,.35);"><strong style="color:#fb7185;">Submit Mute</strong><span>${escapeHtml(submitMute.reason||'No reason provided.')}</span><small data-moderation-countdown="submit">${submitMute.permanent?'Permanent':'Time remaining: '+formatRemaining(timestampMs(submitMute.expiresAt)-Date.now())}</small></div>`);
+                if(activeTempBan)cards.push(`<div class="moderation-mini-item" style="border-color:rgba(96,165,250,.35);"><strong style="color:#60a5fa;">Temporary Ban</strong><span>${escapeHtml(accountData.reason||'No reason provided.')}</span><small data-moderation-countdown="temp">Time remaining: ${formatRemaining(accountExpiry-Date.now())}</small></div>`);
+                if(activePermaBan)cards.push(`<div class="moderation-mini-item" style="border-color:rgba(251,113,133,.4);"><strong style="color:#fb7185;">Permanent Ban</strong><span>${escapeHtml(accountData.reason||'No reason provided.')}</span><small>Permanent restriction</small></div>`);
+                box.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;"><strong style="font-size:.88rem;color:var(--text-primary);">Account Status</strong><span style="font-size:.68rem;color:var(--text-secondary);">${cards.length} active item${cards.length===1?'':'s'}</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;">${cards.join('')}</div>`;
+                moderationStatusTicker=setInterval(()=>{
+                    const submitCounter=box.querySelector('[data-moderation-countdown="submit"]');
+                    if(submitCounter&&submitMute&&!submitMute.permanent)submitCounter.textContent='Time remaining: '+formatRemaining(timestampMs(submitMute.expiresAt)-Date.now());
+                    const tempCounter=box.querySelector('[data-moderation-countdown="temp"]');
+                    if(tempCounter)tempCounter.textContent='Time remaining: '+formatRemaining(accountExpiry-Date.now());
+                    if((submitMute&&!submitMute.permanent&&timestampMs(submitMute.expiresAt)<=Date.now())||(activeTempBan&&accountExpiry<=Date.now()))refreshAccountModerationStatus();
+                },1000);
+            }catch(e){console.warn(e);box.innerHTML='<div style="color:#fb7185;font-size:.82rem;">Could not load account status. Check Firestore rules.</div>';}
+        }
+        async function applySelectedModeration(){const type=document.getElementById('moderationType').value;if(type==='submit_mute')return applySubmissionMute();return applyAccountModeration();}
+        async function applyAccountModeration(){if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;const uid=document.getElementById('muteTargetUid').value;const type=document.getElementById('moderationType').value;const reason=document.getElementById('muteReason').value.trim();if(!uid||uid===ADMIN_UID||!reason){showToast('Select a player and enter a moderation reason.','warning');return;}const target=usersData.find(u=>u.id===uid);const expiresAt=type==='temporary'?firebase.firestore.Timestamp.fromDate(new Date(Date.now()+Number(document.getElementById('moderationDuration').value))):null;try{await db.collection('accountModeration').doc(uid).set({type,reason:reason.slice(0,300),targetUsername:target?.username||'Player',permanent:type==='permanent',expiresAt,acknowledged:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.uid});showToast(type==='warning'?'Warning issued.':type==='temporary'?'Temporary account ban applied.':'Permanent account ban applied.');await refreshAccountModerationStatus();}catch(e){console.error(e);showToast('Could not save account sanction. Check Firestore rules for accountModeration.','error');}}
+        async function clearAccountModeration(){if(!isUserAdmin()||!(await verifyAdminSecretKey()))return;const uid=document.getElementById('muteTargetUid').value;if(!uid||uid===ADMIN_UID)return;try{await db.collection('accountModeration').doc(uid).delete();showToast('Warning / account ban cleared.');await refreshAccountModerationStatus();}catch(e){showToast('Could not clear account moderation.','error');}}
+        async function showAccountModerationOnLogin(uid){try{const d=await getAccountModeration(uid);if(!d)return false;const expiry=timestampMs(d.expiresAt);if(d.type==='temporary'&&expiry&&expiry<=Date.now()){return false;}if(d.type==='warning'){if(d.acknowledged)return false;const accepted=confirm(`COMMUNITY WARNING\n\nReason: ${d.reason||'No reason provided.'}\n\nPress OK to acknowledge this warning and agree to correct your behavior.`);if(accepted){await db.collection('accountModeration').doc(uid).update({acknowledged:true,acknowledgedAt:firebase.firestore.FieldValue.serverTimestamp()});return false;}await auth.signOut();return true;}document.getElementById('accountBanLobbyTitle').textContent=d.type==='permanent'?'Permanent Account Ban':'Temporary Account Ban';document.getElementById('accountBanLobbyReason').textContent='Reason: '+(d.reason||'No reason provided.');const countdown=document.getElementById('accountBanLobbyCountdown');const update=()=>{if(countdown)countdown.textContent=d.type==='permanent'?'Duration: Permanent':'Time remaining: '+formatRemaining(expiry-Date.now());};update();if(window.accountBanTicker)clearInterval(window.accountBanTicker);if(d.type==='temporary')window.accountBanTicker=setInterval(update,1000);openModal('accountBanLobbyModal');return true;}catch(e){console.warn('Moderation check failed',e);return false;}}
+        let activeSubmitMuteData=null,submitMuteTicker=null;
+        async function syncActiveSubmitMute(showLobby=false){if(!currentUser||isUserAdmin())return;try{const data=await getSubmissionRestriction(currentUser.uid);activeSubmitMuteData=data;if(submitMuteTicker)clearInterval(submitMuteTicker);const btn=document.getElementById('activeSubmitMuteButton');if(!data){if(btn)btn.style.display='none';return;}if(btn)btn.style.display='inline-flex';const update=()=>{const expiry=timestampMs(data.expiresAt);const remaining=data.permanent?'Permanent':formatRemaining(expiry-Date.now());const counter=document.getElementById('activeSubmitMuteCountdown');if(counter)counter.textContent=remaining;if(!data.permanent&&expiry&&expiry<=Date.now()){clearInterval(submitMuteTicker);activeSubmitMuteData=null;if(btn)btn.style.display='none';}};update();submitMuteTicker=setInterval(update,1000);if(showLobby&&!sessionStorage.getItem('submitMuteSeen_'+currentUser.uid))openSubmitMuteLobby(data);}catch(e){console.warn('Could not sync submit mute',e);}}
+        function openSubmitMuteLobby(data){const reason=document.getElementById('submitMuteLobbyReason');const counter=document.getElementById('submitMuteLobbyCountdown');if(reason)reason.textContent='Reason: '+(data.reason||'No reason provided.');if(counter)counter.textContent=data.permanent?'Duration: Permanent':'Time remaining: '+formatRemaining(timestampMs(data.expiresAt)-Date.now());openModal('submitMuteLobbyModal');}
+        function acknowledgeSubmitMuteLobby(){if(currentUser)sessionStorage.setItem('submitMuteSeen_'+currentUser.uid,'1');closeModal('submitMuteLobbyModal');}
+        function openActiveSubmitMuteDetails(){if(activeSubmitMuteData)openSubmitMuteLobby(activeSubmitMuteData);}
 
         async function applySubmissionMute() {
             if (!isUserAdmin()) { showToast('Only the administrator can manage submission restrictions.', 'error'); return; }
             if (!(await verifyAdminSecretKey())) return;
             const uid = document.getElementById('muteTargetUid').value;
             const reason = document.getElementById('muteReason').value.trim();
-            const duration = document.getElementById('muteDuration').value;
+            const duration = document.getElementById('moderationDuration').value;
             if (!uid || uid === ADMIN_UID) { showToast('You cannot restrict your own admin account.', 'error'); return; }
             if (!reason) { showToast('Enter a reason; it will be shown to the player.', 'warning'); return; }
             const target = usersData.find(u => u.id === uid);
