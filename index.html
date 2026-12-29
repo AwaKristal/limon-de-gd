@@ -1316,7 +1316,7 @@
                 </p>
                 <div style="padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);">
                     <div style="font-size:.82rem;color:var(--text-secondary);margin-bottom:7px;">Official website</div>
-                    <div style="font-weight:700;margin-bottom:6px;">Visit the site here:</div>
+                    <div style="font-weight:700;margin-bottom:6px;">Visit the Site here:</div>
                     <a href="https://gdladder.com" target="_blank" rel="noopener noreferrer"
                         style="color:var(--accent-cyan);font-weight:700;overflow-wrap:anywhere;">https://gdladder.com</a>
                 </div>
@@ -1430,6 +1430,8 @@
             const el = document.getElementById(id);
             el.classList.remove('open');
             el.setAttribute('aria-hidden', 'true');
+            // Quitar el iframe para que el video no siga sonando.
+            if (id === 'levelShowcaseModal') document.getElementById('levelShowcaseContent').innerHTML = '';
             document.body.style.overflow = document.querySelector('.modal-backdrop.open') ? 'hidden' : '';
         }
 
@@ -1727,6 +1729,8 @@
             const banner = document.getElementById('unverifiedBanner');
             if (typeof ownProfileUnsub === 'function') { ownProfileUnsub(); ownProfileUnsub = null; }
             if (!user) {
+                if (submissionsUnsub) { submissionsUnsub(); submissionsUnsub = null; }
+                submissionsData = [];
                 currentUserProfile = null;
                 banner.style.display = 'none';
                 renderLoggedOutNav();
@@ -1944,6 +1948,7 @@
                 console.warn('Could not refresh profile from Firestore:', err);
             }
             renderLoggedInNav();
+            syncActiveSubmitMute();
             renderDemonList();
         }
 
@@ -2285,7 +2290,7 @@
         function getYouTubeVideoId(url) {
             try {
                 const parsed = new URL(String(url || '').trim());
-                const host = parsed.hostname.replace(/^www\\./i, '').toLowerCase();
+                const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
                 if (host === 'youtu.be') return parsed.pathname.split('/').filter(Boolean)[0] || '';
                 if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
                     if (parsed.pathname === '/watch') return parsed.searchParams.get('v') || '';
@@ -2337,22 +2342,6 @@
             modalImage.dataset.levelId = selectedLevelId;
             const selectedImageUrl = String(level.img || '').trim();
             if (selectedImageUrl) modalImage.setAttribute('src', selectedImageUrl);
-            const showcaseBox = document.getElementById('modalShowcaseContent');
-            const showcaseUrl = String(level.showcaseUrl || '').trim();
-            const videoId = getYouTubeVideoId(showcaseUrl);
-            if (!showcaseUrl) {
-                showcaseBox.innerHTML = '<p style="color:var(--text-secondary);">This level does not have a showcase yet.</p>';
-            } else if (videoId) {
-                const safeId = encodeURIComponent(videoId);
-                showcaseBox.innerHTML = `
-                    <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;">
-                        <iframe src="https://www.youtube-nocookie.com/embed/${safeId}" title="YouTube showcase for ${escapeHtml(level.title || 'this level')}" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-                    </div>
-                    <div style="color:var(--text-secondary);font-size:.85rem;">or use the YouTube Link</div>
-                    <a href="${escapeHtml(showcaseUrl)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere;color:var(--accent-cyan);">${escapeHtml(showcaseUrl)}</a>`;
-            } else {
-                showcaseBox.innerHTML = `<p style="color:var(--text-secondary);">This level does not have a showcase yet.</p><div style="color:var(--text-secondary);font-size:.85rem;">The saved YouTube URL is not a supported video link.</div>`;
-            }
             document.getElementById('modalRank').textContent = `#${level.rank}`;
             document.getElementById('modalTitle').textContent = level.title;
             const percentage = getUserLevelPercentage(level, currentUserProfile);
@@ -2878,7 +2867,6 @@
 
         // Backward-compatible aliases for older UI references.
         async function clearAccountModeration(){return clearSelectedModeration();}
-        async function removeSubmissionMute(){return clearSelectedModeration();}
         async function showAccountModerationOnLogin(uid){try{const d=await getAccountModeration(uid);if(!d)return false;const expiry=timestampMs(d.expiresAt);if(d.type==='temporary'&&expiry&&expiry<=Date.now()){return false;}if(d.type==='warning'){if(d.acknowledged)return false;const accepted=confirm(`COMMUNITY WARNING\n\nReason: ${d.reason||'No reason provided.'}\n\nPress OK to acknowledge this warning and agree to correct your behavior.`);if(accepted){await db.collection('accountModeration').doc(uid).update({acknowledged:true,acknowledgedAt:firebase.firestore.FieldValue.serverTimestamp()});return false;}await auth.signOut();return true;}document.getElementById('accountBanLobbyTitle').textContent=d.type==='permanent'?'Permanent Account Ban':'Temporary Account Ban';document.getElementById('accountBanLobbyReason').textContent='Reason: '+(d.reason||'No reason provided.');const countdown=document.getElementById('accountBanLobbyCountdown');const update=()=>{if(countdown)countdown.textContent=d.type==='permanent'?'Duration: Permanent':'Time remaining: '+formatRemaining(expiry-Date.now());};update();if(window.accountBanTicker)clearInterval(window.accountBanTicker);if(d.type==='temporary')window.accountBanTicker=setInterval(update,1000);openModal('accountBanLobbyModal');return true;}catch(e){console.warn('Moderation check failed',e);return false;}}
         let activeSubmitMuteData=null,submitMuteTicker=null;
         async function syncActiveSubmitMute(showLobby=false){if(!currentUser||isUserAdmin())return;try{const data=await getSubmissionRestriction(currentUser.uid);activeSubmitMuteData=data;if(submitMuteTicker)clearInterval(submitMuteTicker);const btn=document.getElementById('activeSubmitMuteButton');if(!data){if(btn)btn.style.display='none';return;}if(btn)btn.style.display='inline-flex';const update=()=>{const expiry=timestampMs(data.expiresAt);const remaining=data.permanent?'Permanent':formatRemaining(expiry-Date.now());const counter=document.getElementById('activeSubmitMuteCountdown');if(counter)counter.textContent=remaining;if(!data.permanent&&expiry&&expiry<=Date.now()){clearInterval(submitMuteTicker);activeSubmitMuteData=null;if(btn)btn.style.display='none';}};update();submitMuteTicker=setInterval(update,1000);if(showLobby&&!sessionStorage.getItem('submitMuteSeen_'+currentUser.uid))openSubmitMuteLobby(data);}catch(e){console.warn('Could not sync submit mute',e);}}
@@ -2901,7 +2889,7 @@
             try {
                 await db.collection('submissionRestrictions').doc(uid).set(payload);
                 showToast(permanent ? 'Permanent submission restriction applied.' : 'Temporary submission mute applied.');
-                await refreshMuteStatus();
+                await Promise.all([refreshMuteStatus(), refreshAccountModerationStatus()]);
             } catch (err) { console.error(err); showToast('Could not save restriction. Check Firestore rules.', 'error'); }
         }
 
@@ -3015,7 +3003,7 @@
                     </div>
                     <div style="display:flex; gap:6px;">
                         <button type="button" class="btn btn-cyan" style="padding:5px 10px; font-size:0.76rem;" onclick="loadLevelIntoEditForm('${lvl.id}')">Edit</button>
-                        <button type="button" class="btn btn-pink" style="padding:5px 10px; font-size:0.76rem;" onclick="deleteLevel('${lvl.id}', '${escapeHtml(lvl.title)}')">Delete</button>
+                        <button type="button" class="btn btn-pink" style="padding:5px 10px; font-size:0.76rem;" onclick="deleteLevel('${lvl.id}')">Delete</button>
                     </div>
                 </div>
             `).join('');
@@ -3147,7 +3135,8 @@
             if(writes) await batch.commit();
         }
 
-        async function deleteLevel(id, title) {
+        async function deleteLevel(id) {
+            const title = levelsData.find(level => level.id === id)?.title || 'this level';
             if (!(await verifyAdminSecretKey())) return;
             if (await askActionPrompt({title:'Delete Level', message:`Are you sure you want to delete "${title}"?`, accept:'Delete'}) !== true) return;
             const existing = levelsData.find(level => level.id === id);
@@ -3204,6 +3193,29 @@
             });
         }
 
+        // Firestore limita cada documento a ~1 MB: comprimir antes de guardar.
+        async function compressForFirestore(file) {
+            const dataUrl = await fileToBase64(file);
+            const img = await new Promise((resolve, reject) => {
+                const i = new Image();
+                i.onload = () => resolve(i);
+                i.onerror = () => reject(new Error('Could not open the image.'));
+                i.src = dataUrl;
+            });
+            const canvas = document.createElement('canvas');
+            let maxSide = 1600, quality = 0.85, result = '';
+            do {
+                const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                result = canvas.toDataURL('image/jpeg', quality);
+                maxSide = Math.round(maxSide * 0.85);
+                quality = Math.max(0.5, quality - 0.07);
+            } while (result.length > 450000 && maxSide > 300);
+            return result;
+        }
+
         async function handleSubmissionCreate(e) {
             e.preventDefault();
             if (!currentUser || !currentUser.emailVerified) return;
@@ -3255,11 +3267,11 @@
             const file = document.getElementById('subImageFile').files[0];
             const youtubeUrl = document.getElementById('subYoutubeUrl').value.trim();
             let imageBase64 = "";
-            if (file) { if (file.size > 1024 * 1024) { showToast("The image exceeds 1 MB.", 'warning'); return; } imageBase64 = await fileToBase64(file); }
+            if (file) { if (file.size > 1024 * 1024) { showToast("The image exceeds 1 MB.", 'warning'); return; } imageBase64 = await compressForFirestore(file); }
             if (!imageBase64 && !youtubeUrl) { showToast("Provide an image proof or a YouTube link.", 'warning'); return; }
             if (youtubeUrl && !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(youtubeUrl)) { showToast('Enter a valid YouTube URL.', 'warning'); return; }
             let coverImageBase64 = '';
-            if (type === 'new_level') { const cover=document.getElementById('subCoverFile').files[0]; if(!cover){showToast('Upload a cover image for the new level.','warning');return;} if(cover.size>1024*1024){showToast('The cover image exceeds 1 MB.','warning');return;} coverImageBase64=await fileToBase64(cover); }
+            if (type === 'new_level') { const cover=document.getElementById('subCoverFile').files[0]; if(!cover){showToast('Upload a cover image for the new level.','warning');return;} if(cover.size>1024*1024){showToast('The cover image exceeds 1 MB.','warning');return;} coverImageBase64=await compressForFirestore(cover); }
 
             const senderUsername = playerName;
 
@@ -3298,21 +3310,29 @@
                 payload.suggestedRank = suggestedRank ? parseInt(suggestedRank, 10) : levelsData.length + 1;
             }
 
-            await db.collection('submissions').add(payload);
+            try {
+                await db.collection('submissions').add(payload);
+            } catch (err) {
+                console.error('Could not send submission:', err);
+                showToast('Could not send your submission. Please try again.', 'error');
+                return;
+            }
             showToast("Submission sent.", 'success');
             document.getElementById('submissionForm').reset();
             toggleSubmissionFields();
             closeModal('submitRecordModal');
         }
 
+        let submissionsUnsub = null;
         function listenSubmissions() {
-            db.collection('submissions').orderBy('createdAt', 'desc').onSnapshot((snap) => {
+            if (submissionsUnsub) return;
+            submissionsUnsub = db.collection('submissions').orderBy('createdAt', 'desc').onSnapshot((snap) => {
                 submissionsData = [];
                 snap.forEach(doc => submissionsData.push({ id: doc.id, ...doc.data() }));
                 const badge = document.getElementById('subsCountBadge');
                 if (badge) badge.textContent = submissionsData.length;
                 renderSubmissionsList();
-            });
+            }, (err) => { console.warn('Could not load submissions:', err); submissionsUnsub = null; });
         }
 
         function renderSubmissionsList() {
@@ -3331,9 +3351,9 @@
                     : `<span class="tier-tag" style="background:rgba(0,240,255,0.2); color:var(--accent-cyan);">COMPLETION</span>`;
 
                 const details = isNew
-                    ? `<div><strong>Level:</strong> ${escapeHtml(sub.newLevelName)} (${escapeHtml(sub.newLevelCreator)}) — Top #${sub.suggestedRank || '?'}</div>
+                    ? `<div><strong>Level:</strong> ${escapeHtml(sub.newLevelName)} (${escapeHtml(sub.newLevelCreator)}) — Top #${escapeHtml(sub.suggestedRank || '?')}</div>
                        <div><strong>Player:</strong> ${escapeHtml(sub.playerName)}</div>`
-                    : `<div><strong>Level:</strong> #${sub.levelRank} ${escapeHtml(sub.levelTitle)}</div>
+                    : `<div><strong>Level:</strong> #${escapeHtml(sub.levelRank)} ${escapeHtml(sub.levelTitle)}</div>
                        <div><strong>Player:</strong> ${escapeHtml(sub.playerName)}</div>
                        <div><strong>Record:</strong> ${Number(sub.percentage) === 100 ? '✓ Level beaten (100%)' : `${escapeHtml(sub.percentage ?? '?')}%`}</div>`;
 
@@ -3348,7 +3368,7 @@
                             <span style="font-size:0.8rem; color:var(--accent-cyan); font-weight:700;">Submitted by: @${escapeHtml(whoSent)}</span>
                         </div>
                         ${details}
-                        ${sub.imageBase64 ? `<img src="${sub.imageBase64}" class="submission-img" alt="Proof">` : ''}${sub.youtubeUrl ? `<p><a href="${escapeHtml(sub.youtubeUrl)}" target="_blank" rel="noopener">Open YouTube Proof</a></p>` : ''}${isNew && sub.coverImageBase64 ? `<img src="${sub.coverImageBase64}" class="submission-img" alt="Level cover">` : ''}
+                        ${sub.imageBase64 ? `<img src="${escapeHtml(sub.imageBase64)}" class="submission-img" alt="Proof">` : ''}${/^https?:\/\//i.test(sub.youtubeUrl || '') ? `<p><a href="${escapeHtml(sub.youtubeUrl)}" target="_blank" rel="noopener">Open YouTube Proof</a></p>` : ''}${isNew && sub.coverImageBase64 ? `<img src="${escapeHtml(sub.coverImageBase64)}" class="submission-img" alt="Level cover">` : ''}
                         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
                             ${actionBtn}
                             <button type="button" class="btn btn-pink" onclick="deleteSingleSubmission('${sub.id}')">Delete</button>
@@ -3430,6 +3450,7 @@
             document.getElementById('addVerifier').value = '';
             document.getElementById('addVictors').value = '';
             document.getElementById('addSubmissionId').value = sub.id;
+            document.getElementById('addImgUrl').value = sub.coverImageBase64 || '';
             document.getElementById('addSubmissionContext').style.display = 'flex';
             document.getElementById('addSubmissionContextText').textContent = `Approving completion for @${sub.senderUsername || sub.playerName || 'Player'}`;
             showToast("Details copied to the form.");
@@ -3444,7 +3465,7 @@
         async function deleteAllSubmissions() {
             if (!(await verifyAdminSecretKey())) return;
             if (!submissionsData.length) return;
-            if (await askActionPrompt({title:'Delete submissions', message:`Are you sure you want to delete all ${submissionsData.length} submissions?`, accept:'Delete todas'}) !== true) return;
+            if (await askActionPrompt({title:'Delete submissions', message:`Are you sure you want to delete all ${submissionsData.length} submissions?`, accept:'Delete all'}) !== true) return;
             const batch = db.batch();
             submissionsData.forEach(s => batch.delete(db.collection('submissions').doc(s.id)));
             await batch.commit();
