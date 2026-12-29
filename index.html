@@ -621,6 +621,8 @@
         .victor-rank{display:inline-block;min-width:42px;font-weight:900;color:#f8fafc}.victor-rank.gold{color:#ffd45c}.victor-rank.silver{color:#cbd5e1}.victor-rank.bronze{color:#cd8b55}
         .victor-pagination{display:flex;align-items:center;gap:7px;justify-content:center;margin-top:12px}
 
+        #gddlInfoButton { transition: transform .25s ease, filter .25s ease; }
+        #gddlInfoButton:hover, #gddlInfoButton:focus-visible { transform: translateY(-3px); filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)) drop-shadow(0 0 8px rgba(0,240,255,.45)); }
     </style>
 </head>
 <body>
@@ -1290,7 +1292,7 @@
     <!-- GDDL image button and information modal -->
     <button type="button" id="gddlInfoButton" aria-label="About GDDL" title="About GDDL"
         onclick="openModal('gddlInfoModal')"
-        style="position:fixed;left:16px;bottom:16px;z-index:850;width:76px;height:76px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;cursor:pointer;display:block;">
+        style="position:fixed;left:16px;bottom:16px;z-index:850;width:56px;height:56px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;cursor:pointer;display:block;">
         <img src="https://i.ibb.co/SDrMFNFv/GDDL.png" alt="GDDL" draggable="false"
             style="display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;">
     </button>
