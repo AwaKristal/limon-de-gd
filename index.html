@@ -350,7 +350,7 @@
         .modal-close:hover { background: var(--accent-pink); border-color: var(--accent-pink); }
 
         .modal-image-container { width: 100%; background: #05060b; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: center; }
-        .modal-full-img { width: 100%; max-height: 360px; object-fit: contain; display: block; }
+        .modal-full-img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: fill; display: block; }
         .modal-body { padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 16px; }
         .modal-title-wrap { display: flex; align-items: center; gap: 12px; }
         .modal-rank { font-family: 'Orbitron', sans-serif; font-size: 1.6rem; font-weight: 900; color: var(--accent-cyan); }
@@ -738,7 +738,8 @@
                 <img class="modal-full-img" id="modalImg" src="" alt="">
             </div>
             <div class="modal-body">
-                <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
+                <div style="min-width:0;">
                     <div class="modal-title-wrap">
                         <span class="modal-rank" id="modalRank">#1</span>
                         <h2 class="modal-title" id="modalTitle">Level</h2>
@@ -746,6 +747,8 @@
                     <div id="modalPassedMark" class="passed-mark" style="display:none;">✓ Level Beaten</div>
                     <p class="modal-creator-sub" id="modalCreatorLine"></p>
                     <div class="modal-verifier-name" id="modalLevelPoints" style="font-size:.9rem;font-weight:700;margin:2px 0 0 0;">0 pts</div>
+                </div>
+                    <button type="button" class="btn btn-cyan" id="openLevelShowcaseBtn" style="flex-shrink:0;" onclick="openLevelShowcase()">Showcase</button>
                 </div>
 
                 <div class="modal-section-box" id="modalLevelIdBox" style="display:none;">
@@ -768,14 +771,6 @@
                     <div class="modal-verifier-name" id="modalVerifier"></div>
                 </div>
 
-
-                <div class="modal-section-box" id="modalShowcaseSection" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
-                    <div>
-                        <div class="modal-section-label">Level Showcase</div>
-                        <div style="color:var(--text-secondary);font-size:.84rem;margin-top:4px;">Watch the level's showcase video.</div>
-                    </div>
-                    <button type="button" class="btn btn-cyan" id="openLevelShowcaseBtn" onclick="openLevelShowcase()">Showcase</button>
-                </div>
 
                 <div class="modal-section-box">
                     <div class="modal-section-label">Victors</div>
