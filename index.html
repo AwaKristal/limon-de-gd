@@ -750,7 +750,11 @@
                     <p class="modal-creator-sub" id="modalCreatorLine"></p>
                     <div class="modal-verifier-name" id="modalLevelPoints" style="font-size:.9rem;font-weight:700;margin:2px 0 0 0;">0 pts</div>
                 </div>
-                    <button type="button" class="btn btn-cyan" id="openLevelShowcaseBtn" style="flex-shrink:0;" onclick="openLevelShowcase()">Showcase</button>
+                    <div style="display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0;text-align:center;">
+                        <div id="modalTier" style="display:none;font-weight:800;color:var(--accent-cyan);"></div>
+                        <button type="button" class="btn btn-cyan" id="openLevelShowcaseBtn" onclick="openLevelShowcase()">Showcase</button>
+                        <a class="btn btn-cyan" id="modalGddlLink" target="_blank" rel="noopener noreferrer" style="display:none;text-decoration:none;justify-content:center;">View in GDDL</a>
+                    </div>
                 </div>
 
                 <div class="modal-section-box" id="modalLevelIdBox" style="display:none;">
@@ -1070,6 +1074,10 @@
                     </div>
 
                     <div class="form-group">
+                        <label class="form-label" for="addGddlTier">GDDL Tier</label>
+                        <input type="number" class="form-input" id="addGddlTier" min="1" step="1" placeholder="Ex: 21">
+                    </div>
+                    <div class="form-group">
                         <label class="form-label" for="addLevelId">Level ID (shown in Level Details)</label>
                         <input type="text" class="form-input" id="addLevelId" placeholder="Enter the Geometry Dash level ID">
                     </div>
@@ -1125,6 +1133,10 @@
                                 <label class="form-label">Name</label>
                                 <input type="text" class="form-input" id="editTitle" required>
                             </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="editGddlTier">GDDL Tier</label>
+                            <input type="number" class="form-input" id="editGddlTier" min="1" step="1" placeholder="Ex: 21">
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="editLevelId">Level ID (shown in Level Details)</label>
@@ -2347,6 +2359,14 @@
             if (progressFill) progressFill.style.width = `${percentage}%`; if (progressLabel) progressLabel.textContent = `${percentage}%`; if (progressBox) progressBox.style.display = currentUserProfile ? 'block' : 'none';
             document.getElementById('modalCreatorLine').innerHTML = `${escapeHtml(displayCreatorLabel(level.creatorLabel))} <strong>${escapeHtml(level.creator)}</strong>`;
             document.getElementById('modalVerifier').textContent = level.verifier;
+            const tierEl = document.getElementById('modalTier');
+            tierEl.textContent = level.gddlTier ? `Tier ${level.gddlTier}` : '';
+            tierEl.style.display = level.gddlTier ? 'block' : 'none';
+            const gddlLink = document.getElementById('modalGddlLink');
+            const gdId = String(level.levelId || '').trim();
+            const validId = /^\d+$/.test(gdId);
+            if (validId) gddlLink.href = `https://gdladder.com/level/${gdId}`;
+            gddlLink.style.display = validId ? 'inline-flex' : 'none';
             const levelIdBox = document.getElementById('modalLevelIdBox'), levelIdValue = document.getElementById('modalLevelId');
             if (levelIdBox && levelIdValue) { const levelId = String(level.levelId || '').trim(); levelIdValue.textContent = levelId; levelIdBox.style.display = levelId ? 'block' : 'none'; }
             const legacyPts = Math.pow(Math.max(1, levelsData.length - (Number(level.rank) || levelsData.length) + 1), 2) * 10;
@@ -2951,6 +2971,7 @@
                 victors: document.getElementById('addVictors').value.trim() || 'None',
                 img: (pendingSubmissionId && (submissionsData.find(s=>s.id===pendingSubmissionId)||{}).coverImageBase64) || document.getElementById('addImgUrl').value.trim(),
                 showcaseUrl: document.getElementById('addShowcaseUrl').value.trim(),
+                gddlTier: document.getElementById('addGddlTier').value.trim(),
                 points: Math.max(0, parseInt(document.getElementById('addPoints').value, 10) || 0),
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
@@ -3018,6 +3039,7 @@
             document.getElementById('editVictors').value = lvl.victors || 'None';
             document.getElementById('editImgUrl').value = lvl.img;
             document.getElementById('editShowcaseUrl').value = lvl.showcaseUrl || '';
+            document.getElementById('editGddlTier').value = lvl.gddlTier || '';
             document.getElementById('editPoints').value = (lvl.points !== undefined && lvl.points !== null) ? Number(lvl.points) : Math.pow(Math.max(1, levelsData.length - (Number(lvl.rank) || levelsData.length) + 1), 2) * 10;
             document.getElementById('adminEditForm').style.display = 'flex';
         }
@@ -3080,6 +3102,7 @@
                 victors: document.getElementById('editVictors').value.trim() || 'None',
                 img: document.getElementById('editImgUrl').value.trim(),
                 showcaseUrl: document.getElementById('editShowcaseUrl').value.trim(),
+                gddlTier: document.getElementById('editGddlTier').value.trim(),
                 points: Math.max(0, parseInt(document.getElementById('editPoints').value, 10) || 0)
             };
             const editedVerifier = document.getElementById('editVerifier').value.trim();
