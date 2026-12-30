@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 
     <!-- Firebase SDK v10.8.0 Compat -->
+    <link rel="preconnect" href="https://i.ibb.co">
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -353,6 +354,8 @@
         .modal-full-img { width: 100%; max-height: 360px; object-fit: contain; display: block; }
         .modal-body { padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 16px; }
         .modal-title-wrap { display: flex; align-items: center; gap: 12px; }
+        #modalRank { flex-shrink: 0; }
+        #modalTitle { min-width: 0; line-height: 1.2; }
         .modal-rank { font-family: 'Orbitron', sans-serif; font-size: 1.6rem; font-weight: 900; color: var(--accent-cyan); }
         .modal-title { font-family: 'Orbitron', sans-serif; font-size: 1.45rem; font-weight: 800; color: #ffffff; }
         .modal-creator-sub { font-size: 0.9rem; color: var(--text-secondary); margin-top: 2px; }
@@ -741,7 +744,7 @@
             </div>
             <div class="modal-body">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
-                <div style="min-width:0;">
+                <div style="flex:1 1 0;min-width:0;">
                     <div class="modal-title-wrap">
                         <span class="modal-rank" id="modalRank">#1</span>
                         <h2 class="modal-title" id="modalTitle">Level</h2>
@@ -1361,6 +1364,8 @@
         firebase.initializeApp(firebaseConfig);
         const auth = firebase.auth();
         const db = firebase.firestore();
+        // Caché local para que las visitas repetidas carguen más rápido.
+        db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn('Offline cache unavailable:', err.code));
 
         const ADMIN_UID = "Ic5JggIE8vaS5q39XiRQw7zNSoG3";
         const DEFAULT_AVATAR = "https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg";
@@ -2216,7 +2221,7 @@
                 card.className = `level-card ${rankClass}`;
                 card.innerHTML = `
                     <div class="thumb-wrapper">
-                        <img class="level-thumb" src="${escapeHtml(level.img)}" alt="${escapeHtml(level.title)}">
+                        <img class="level-thumb" loading="lazy" decoding="async" src="${escapeHtml(level.img)}" alt="${escapeHtml(level.title)}">
                         <div class="thumb-overlay"></div>
                         <span class="rank-pill-overlay">#${rank}</span>
                     </div>
@@ -2373,7 +2378,7 @@
             document.getElementById('modalLevelPoints').textContent = `${Number(level.points ?? legacyPts).toLocaleString()} pts`;
             const raw = (level.victors || 'None').trim();
             activeVictorEntries = (!raw || raw.toLowerCase()==='none'||raw.toLowerCase()==='ninguno')?[]:raw.split(',').map(v=>v.trim()).filter(Boolean).map(entry=>{if(entry.includes(':')){const [badge,...name]=entry.split(':');return {badge:badge.trim(),name:name.join(':').trim()};}return {badge:'',name:entry};});
-            renderVictorPage(1); openModal('levelModal');
+            renderVictorPage(1); openModal('levelModal'); fitLevelTitle();
         }
 
         document.getElementById('searchInput').addEventListener('input', renderDemonList);
@@ -3154,6 +3159,25 @@
             }
             if(writes) await batch.commit();
         }
+
+        // Achica el título hasta que las palabras quepan enteras; solo se parte como último recurso.
+        function fitLevelTitle() {
+            const title = document.getElementById('modalTitle');
+            title.style.fontSize = '';
+            // El achicado es solo para celular; en PC queda el tamaño normal.
+            if (!window.matchMedia?.('(max-width: 600px)').matches) {
+                title.style.overflowWrap = 'anywhere';
+                return;
+            }
+            title.style.overflowWrap = 'normal';
+            let size = parseFloat(getComputedStyle(title).fontSize) || 23;
+            while (title.scrollWidth > title.clientWidth && size > 15) {
+                title.style.fontSize = `${--size}px`;
+            }
+            if (title.scrollWidth > title.clientWidth) title.style.overflowWrap = 'anywhere';
+        }
+        window.addEventListener('resize', fitLevelTitle);
+        document.fonts?.ready.then(fitLevelTitle);
 
         async function deleteLevel(id) {
             const title = levelsData.find(level => level.id === id)?.title || 'this level';
