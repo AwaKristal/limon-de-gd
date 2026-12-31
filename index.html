@@ -723,6 +723,7 @@
     <!-- ==================== VISTA 2: LEADERBOARDS ==================== -->
     <div id="leaderboardsView" style="display:none; width:100%; justify-content:center;">
         <div class="leaderboards-grid">
+            <input type="search" class="form-input" id="lbSearch" style="grid-column:1/-1;" placeholder="Search by top or name" aria-label="Search leaderboards" autocomplete="off" oninput="renderLeaderboards()">
             <div class="lb-card">
                 <div class="lb-title"><span>Most Levels Completed</span></div>
                 <p style="font-size:0.8rem; color:var(--text-secondary);">Total number of approved level victors.</p>
@@ -2396,6 +2397,18 @@
             if (completionsEl) completionsEl.textContent = ownCompletions.toLocaleString();
         }
 
+        // Sin búsqueda muestra el top 10; con búsqueda revisa todo el ranking y conserva el puesto real.
+        function searchRanking(players) {
+            const ranked = players.map((p, i) => ({ p, i }));
+            const query = document.getElementById('lbSearch').value.trim().toLowerCase();
+            if (!query) return ranked.slice(0, 10);
+            if (/^#?\d+$/.test(query)) {
+                const byTop = ranked.filter(({ i }) => i + 1 === Number(query.replace('#', '')));
+                if (byTop.length) return byTop;
+            }
+            return ranked.filter(({ p }) => p.name.toLowerCase().includes(query));
+        }
+
         // Leaderboards
         function renderLeaderboards() {
             const mostContainer = document.getElementById('lbMostLevels');
@@ -2454,10 +2467,10 @@
                 return;
             }
 
-            const byMost = [...list].sort((a, b) => b.count - a.count || b.points - a.points).slice(0, 10);
-            const byHardest = [...pointsList].sort((a, b) => b.points - a.points || b.count - a.count).slice(0, 10);
+            const byMost = searchRanking([...list].sort((a, b) => b.count - a.count || b.points - a.points));
+            const byHardest = searchRanking([...pointsList].sort((a, b) => b.points - a.points || b.count - a.count));
 
-            const renderRows = (players, metric, suffix) => players.length ? players.map((p, i) => `
+            const renderRows = (players, metric, suffix) => players.length ? players.map(({ p, i }) => `
                 <button type="button" class="lb-row lb-player-link" onclick="openUserProfile('${escapeHtml(p.uid)}')" aria-label="View ${escapeHtml(p.name)}'s profile">
                     <span class="lb-pos ${i < 3 ? `lb-pos-${i + 1}` : ''}">#${i + 1}</span>
                     <img class="lb-avatar" src="${escapeHtml(p.avatar)}" alt="" loading="lazy">
@@ -2465,7 +2478,7 @@
                     <span class="lb-score">${metric(p)} ${suffix}</span>
                     <span class="lb-open-hint" aria-hidden="true">↗</span>
                 </button>
-            `).join('') : `<div class="empty-state">No approved victors yet.</div>`;
+            `).join('') : `<div class="empty-state">${document.getElementById('lbSearch').value.trim() ? 'No players found.' : 'No approved victors yet.'}</div>`;
 
             mostContainer.innerHTML = renderRows(byMost, p => p.count, 'levels');
             hardContainer.innerHTML = renderRows(byHardest, p => p.points.toLocaleString(), 'pts');
