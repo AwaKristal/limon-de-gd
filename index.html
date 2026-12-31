@@ -1123,6 +1123,7 @@
 
                 <!-- Edit / Delete niveles -->
                 <div id="adminEditSection" style="display:none; flex-direction:column; gap:12px;">
+                    <input type="search" class="form-input" id="adminLevelSearch" placeholder="Search by position, name, verifier or publisher" aria-label="Search levels" autocomplete="off" oninput="renderAdminLevelsList()">
                     <div id="adminLevelsList" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
 
                     <form id="adminEditForm" onsubmit="handleAdminUpdateLevel(event)" style="display:none; flex-direction:column; gap:12px; border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
@@ -3017,7 +3018,15 @@
         function renderAdminLevelsList() {
             const list = document.getElementById('adminLevelsList');
             if (!list) return;
-            list.innerHTML = levelsData.map(lvl => `
+            const query = (document.getElementById('adminLevelSearch')?.value || '').trim().toLowerCase();
+            const position = /^#?\d+$/.test(query) ? Number(query.replace('#', '')) : null;
+            // Un número busca por posición; si no existe esa posición, busca como texto.
+            let matches = position === null ? [] : levelsData.filter(lvl => Number(lvl.rank) === position);
+            if (!matches.length) {
+                matches = levelsData.filter(lvl => [lvl.title, lvl.verifier, lvl.creator]
+                    .some(value => String(value || '').toLowerCase().includes(query)));
+            }
+            list.innerHTML = matches.map(lvl => `
                 <div class="admin-level-row">
                     <div>
                         <strong style="color:var(--accent-cyan); font-family:'Orbitron',sans-serif;">#${lvl.rank}</strong>
@@ -3029,7 +3038,7 @@
                         <button type="button" class="btn btn-pink" style="padding:5px 10px; font-size:0.76rem;" onclick="deleteLevel('${lvl.id}')">Delete</button>
                     </div>
                 </div>
-            `).join('');
+            `).join('') || '<small style="color:var(--text-secondary);">No levels found.</small>';
         }
 
         function loadLevelIntoEditForm(id) {
