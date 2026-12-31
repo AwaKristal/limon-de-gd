@@ -626,6 +626,8 @@
 
         #gddlInfoButton { transition: transform .25s ease, filter .25s ease; }
         #gddlInfoButton:hover, #gddlInfoButton:focus-visible { transform: translateY(-3px); filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)) drop-shadow(0 0 8px rgba(0,240,255,.45)); }
+        .player-link { background:none; border:0; padding:0; font:inherit; color:var(--accent-cyan); cursor:pointer; }
+        .player-link:hover, .player-link:focus-visible { text-decoration:underline; }
     </style>
 </head>
 <body>
@@ -920,10 +922,10 @@
 
                     <div class="form-group">
                         <label class="form-label">Username</label>
-                        <input type="text" class="form-input" id="editProfileUsername" required>
+                        <input type="text" class="form-input" id="editProfileUsername" readonly style="opacity:.6;cursor:not-allowed;">
                         <small id="usernameCooldownHint" style="color:var(--text-secondary);"></small>
                     </div>
-                    <div class="form-group" id="usernamePasswordGroup">
+                    <div class="form-group" id="usernamePasswordGroup" style="display:none;">
                         <label class="form-label">Current password (only when changing your username)</label>
                         <input type="password" class="form-input" id="usernameCurrentPassword" autocomplete="current-password">
                     </div>
@@ -1889,7 +1891,7 @@
             const changedMs = changedAt && changedAt.toDate ? changedAt.toDate().getTime() : (changedAt ? new Date(changedAt).getTime() : 0);
             const nextChange = changedMs ? changedMs + 14 * 24 * 60 * 60 * 1000 : 0;
             const hint = document.getElementById('usernameCooldownHint');
-            hint.textContent = nextChange > Date.now() ? 'You can change your username again on ' + new Date(nextChange).toLocaleDateString() + '.' : 'You can change your username. Your current password is required.';
+            hint.textContent = 'Usernames cannot be changed.';
             document.getElementById('credCurrentPassword').value = "";
             document.getElementById('credNewEmail').value = "";
             document.getElementById('credNewPassword').value = "";
@@ -1913,38 +1915,13 @@
             e.preventDefault();
             if (!currentUser) return;
 
-            const newUsername = document.getElementById('editProfileUsername').value.trim();
-            const oldUsername = (currentUserProfile && currentUserProfile.username) || currentUser.displayName || '';
             const newBio = document.getElementById('editProfileBio').value.trim();
-            const usernameChanged = newUsername.toLowerCase() !== oldUsername.toLowerCase();
-            if (!newUsername) { showToast('Enter a username.', 'warning'); return; }
-
             const updatePayload = { bio: newBio };
             if (pendingAvatarBase64 !== null) updatePayload.avatarBase64 = pendingAvatarBase64;
 
             try {
-                if (usernameChanged) {
-                    const changedAt = currentUserProfile && currentUserProfile.usernameChangedAt;
-                    const changedMs = changedAt && changedAt.toDate ? changedAt.toDate().getTime() : (changedAt ? new Date(changedAt).getTime() : 0);
-                    const cooldownMs = 14 * 24 * 60 * 60 * 1000;
-                    const remaining = changedMs + cooldownMs - Date.now();
-                    if (changedMs && remaining > 0) {
-                        const days = Math.ceil(remaining / (24 * 60 * 60 * 1000));
-                        showToast("You can't change your username yet. " + days + ' day(s) remaining.', 'warning');
-                        return;
-                    }
-                    const password = document.getElementById('usernameCurrentPassword').value;
-                    if (!password) { showToast('Enter your current password to change your username.', 'warning'); return; }
-                    const credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, password);
-                    await currentUser.reauthenticateWithCredential(credential);
-                    updatePayload.username = newUsername;
-                    updatePayload.usernameChangedAt = firebase.firestore.FieldValue.serverTimestamp();
-                    await currentUser.updateProfile({ displayName: newUsername });
-                }
-
                 await db.collection('users').doc(currentUser.uid).set(updatePayload, { merge: true });
                 currentUserProfile = { ...(currentUserProfile || {}), ...updatePayload };
-                if (usernameChanged) currentUserProfile.username = newUsername;
                 pendingAvatarBase64 = null;
                 showToast('Profile updated.');
                 closeModal('editProfileModal');
@@ -2294,11 +2271,22 @@
             });
             openLevelModal({ ...level });
         }
+        // Si el nombre coincide con una cuenta, se vuelve un enlace a su perfil.
+        function playerNameHtml(name) {
+            const key = String(name || '').trim().toLowerCase();
+            const user = key && usersData.find(u => String(u.username || '').trim().toLowerCase() === key);
+            if (!user) return escapeHtml(name);
+            return `<button type="button" class="player-link" data-uid="${escapeHtml(user.id)}" onclick="openProfileFromLevel(this.dataset.uid)">${escapeHtml(name)}</button>`;
+        }
+        function openProfileFromLevel(uid) {
+            closeModal('levelModal');
+            openUserProfile(uid);
+        }
         function renderVictorPage(page=1) {
             const box=document.getElementById('modalVictors'), pager=document.getElementById('modalVictorsPagination');
             const pages=Math.max(1,Math.ceil(activeVictorEntries.length/5)); page=Math.max(1,Math.min(pages,page)); window.currentVictorPage=page;
             const entries=activeVictorEntries.slice((page-1)*5,page*5);
-            box.innerHTML=entries.length?entries.map((entry,index)=>{const absolute=(page-1)*5+index+1;const medal=absolute===1?'gold':absolute===2?'silver':absolute===3?'bronze':'';const label=absolute===1?'1st':absolute===2?'2nd':absolute===3?'3rd':`${absolute}th`;return `<div class="completion-item"><span class="victor-rank ${medal}">${label}</span><span class="completion-name">${escapeHtml(entry.name)}</span>${entry.badge?`<span class="completion-badge">${escapeHtml(entry.badge)}</span>`:''}</div>`;}).join(''):`<div style="color:var(--text-secondary);font-style:italic;">None</div>`;
+            box.innerHTML=entries.length?entries.map((entry,index)=>{const absolute=(page-1)*5+index+1;const medal=absolute===1?'gold':absolute===2?'silver':absolute===3?'bronze':'';const label=absolute===1?'1st':absolute===2?'2nd':absolute===3?'3rd':`${absolute}th`;return `<div class="completion-item"><span class="victor-rank ${medal}">${label}</span><span class="completion-name">${playerNameHtml(entry.name)}</span>${entry.badge?`<span class="completion-badge">${escapeHtml(entry.badge)}</span>`:''}</div>`;}).join(''):`<div style="color:var(--text-secondary);font-style:italic;">None</div>`;
             pager.innerHTML=pages>1?`<button class="btn" onclick="renderVictorPage(${page-1})" ${page===1?'disabled':''}>Previous</button><button class="page-number" onclick="chooseVictorPage()">${page}/${pages}</button><button class="btn" onclick="renderVictorPage(${page+1})" ${page===pages?'disabled':''}>Next</button>`:'';
         }
         function chooseVictorPage(){const pages=Math.max(1,Math.ceil(activeVictorEntries.length/5));const raw=prompt(`Enter a page number (1-${pages}):`,String(window.currentVictorPage||1));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>pages){showToast(`Page ${raw} does not exist.`,'warning');return;}renderVictorPage(n);}
@@ -2364,7 +2352,7 @@
             const progressFill = document.getElementById('modalProgressFill'), progressLabel = document.getElementById('modalProgressLabel'), progressBox = document.getElementById('modalProgressBox');
             if (progressFill) progressFill.style.width = `${percentage}%`; if (progressLabel) progressLabel.textContent = `${percentage}%`; if (progressBox) progressBox.style.display = currentUserProfile ? 'block' : 'none';
             document.getElementById('modalCreatorLine').innerHTML = `${escapeHtml(displayCreatorLabel(level.creatorLabel))} <strong>${escapeHtml(level.creator)}</strong>`;
-            document.getElementById('modalVerifier').textContent = level.verifier;
+            document.getElementById('modalVerifier').innerHTML = playerNameHtml(level.verifier);
             const tierEl = document.getElementById('modalTier');
             tierEl.textContent = level.gddlTier ? `Tier ${level.gddlTier}` : '';
             tierEl.style.display = level.gddlTier ? 'block' : 'none';
