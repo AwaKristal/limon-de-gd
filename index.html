@@ -628,49 +628,7 @@
         #gddlInfoButton:hover, #gddlInfoButton:focus-visible { transform: translateY(-3px); filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)) drop-shadow(0 0 8px rgba(0,240,255,.45)); }
         .player-link { background:none; border:0; padding:0; font:inherit; color:var(--accent-cyan); cursor:pointer; }
         .player-link:hover, .player-link:focus-visible { text-decoration:underline; }
-
-        /* ===== Tema GD ===== */
-        #uiToggle { margin-left: auto; }
-        body.gd-ui {
-            --accent-cyan:#ffe14d; --accent-purple:#ffb020; --text-secondary:#ffe6c9; --bg-card:#a1582c; --bg-card-hover:#b96a37;
-            font-family:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',sans-serif; letter-spacing:.3px;
-            background:linear-gradient(180deg,#1273ea 0%,#0a4bb8 55%,#062a73 100%) fixed;
-        }
-        body.gd-ui::before { opacity:1; mask-image:none; -webkit-mask-image:none; background-size:120px 120px;
-            background-image:linear-gradient(45deg,rgba(255,255,255,.055) 25%,transparent 25% 75%,rgba(255,255,255,.055) 75%),linear-gradient(45deg,rgba(255,255,255,.055) 25%,transparent 25% 75%,rgba(255,255,255,.055) 75%);
-            background-position:0 0,60px 60px; }
-        body.gd-ui .ambient-orb, body.gd-ui header::before, body.gd-ui .thumb-overlay { display:none; }
-        body.gd-ui :is(button,input,select,textarea,a,h1,h2,strong,span,div) { font-family:inherit; }
-        body.gd-ui :is(.main-title,.modal-title,.level-title,.rank-number,.modal-rank,.lb-title,.lb-title span,.hero-stat strong,.modal-section-label,.btn,.tab-btn,.filter-btn,.rank-pill-overlay,.nav-brand) {
-            color:#fff; -webkit-text-stroke:4px #000; paint-order:stroke fill; text-shadow:0 3px 0 rgba(0,0,0,.35); }
-        body.gd-ui .main-title { background:none; -webkit-text-fill-color:#ffd91a; -webkit-text-stroke-width:8px; }
-        body.gd-ui :is(.rank-number,.modal-rank,.lb-title,.modal-section-label) { color:#ffd91a !important; }
-        body.gd-ui :is(.btn,.tab-btn,.filter-btn,.modal-section-label) { -webkit-text-stroke-width:3px; justify-content:center; }
-        body.gd-ui .top-nav { background:#05163f; border-bottom:3px solid #000; box-shadow:inset 0 -5px 0 #2aa7ff; }
-        body.gd-ui :is(.btn,.tab-btn,.filter-btn,.page-number) {
-            background:linear-gradient(180deg,#b5f640,#4cb416); border:2.5px solid #000; border-radius:10px; color:#fff;
-            box-shadow:inset 0 2px 0 #e6ffa8,inset 0 -4px 0 #2f7d0c; transition:transform .18s cubic-bezier(.3,1.8,.5,1); }
-        body.gd-ui :is(.btn,.tab-btn,.filter-btn):hover { transform:scale(1.07); }
-        body.gd-ui :is(.btn,.tab-btn,.filter-btn):active { transform:scale(.95); }
-        body.gd-ui :is(.btn-cyan,.tab-btn.active,.filter-btn.active) { background:linear-gradient(180deg,#5fe4ff,#1b8fe0); box-shadow:inset 0 2px 0 #c4f6ff,inset 0 -4px 0 #0d5a9c; }
-        body.gd-ui .btn-pink { background:linear-gradient(180deg,#ff8a6b,#d9291c); box-shadow:inset 0 2px 0 #ffc4b4,inset 0 -4px 0 #8c140c; }
-        body.gd-ui .btn-gold { background:linear-gradient(180deg,#ffe45c,#f09a00); box-shadow:inset 0 2px 0 #fff4b0,inset 0 -4px 0 #a86200; }
-        body.gd-ui :is(.controls-wrapper,.view-tabs,.hero-stat,.lb-card,.empty-state,.status-banner) {
-            background:#7a3d1c; border:3px solid #000; box-shadow:inset 0 0 0 3px #d9924f,0 8px 0 rgba(0,0,0,.25); }
-        body.gd-ui .level-card { background:#a1582c; border:3px solid #000; border-radius:10px; box-shadow:0 7px 0 rgba(0,0,0,.3); }
-        body.gd-ui .level-card:nth-child(even) { background:#c2723e; }
-        body.gd-ui .level-card:hover { background:#d5854c; }
-        body.gd-ui .thumb-wrapper { border-right:3px solid #000; }
-        body.gd-ui :is(.meta-chip,.stats-pill,.lb-row,.completion-item,.profile-result,.admin-level-row,.submission-card,.modal-section-box) {
-            background:rgba(0,0,0,.3); border:2px solid rgba(0,0,0,.55); border-radius:10px; }
-        body.gd-ui .modal-card { background:linear-gradient(180deg,#a65a2e,#7a3d1c); border:4px solid #000; border-radius:16px; box-shadow:inset 0 0 0 4px #e3a05c,0 20px 60px rgba(0,0,0,.7); }
-        body.gd-ui #adminModal .tabs-bar { background:#8d4a24; }
-        body.gd-ui .modal-close { background:linear-gradient(180deg,#b5f640,#4cb416); border:3px solid #000; }
-        body.gd-ui :is(.form-input,.form-select,.form-textarea,.search-box input,.account-menu) { background:#4a2410; border:2px solid #000; color:#fff; }
-        body.gd-ui .card-progress-track { height:14px; background:#1b0d05; border:2px solid #000; }
-        body.gd-ui .card-progress-fill { background:linear-gradient(180deg,#8dff4a,#2fbf17); box-shadow:none; }
     </style>
-    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -683,7 +641,6 @@
             <img src="https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg" alt="Logo">
             <span>Limon de Geometry Dash</span>
         </div>
-        <button type="button" class="btn" id="uiToggle" onclick="toggleUiStyle()">UI: Default</button>
         <div class="nav-actions" id="navActions">
             <button class="btn btn-cyan" onclick="openAuthModal('login')">Sign In</button>
             <button class="btn" onclick="openAuthModal('register')">Create Account</button>
@@ -3652,22 +3609,6 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
         }
-    </script>
-<script>
-        // Cambia entre la UI Default y la UI estilo GD, y recuerda la elección.
-        function setUiStyle(style) {
-            const gd = style === 'gd';
-            document.body.classList.toggle('gd-ui', gd);
-            const button = document.getElementById('uiToggle');
-            button.textContent = gd ? 'UI: GD' : 'UI: Default';
-            button.setAttribute('aria-pressed', String(gd));
-            try { localStorage.setItem('uiStyle', style); } catch (_) {}
-            if (document.getElementById('levelModal').classList.contains('open')) fitLevelTitle();
-        }
-        function toggleUiStyle() {
-            setUiStyle(document.body.classList.contains('gd-ui') ? 'default' : 'gd');
-        }
-        try { if (localStorage.getItem('uiStyle') === 'gd') setUiStyle('gd'); } catch (_) {}
     </script>
 </body>
 </html>
