@@ -643,6 +643,27 @@
         #geodeModButton img { width:100%; height:100%; object-fit:contain; display:block; }
     </style>
     <style>.controls-wrapper { overflow:visible !important; position:relative; z-index:20; }</style>
+    <style>
+        /* Phone top bar: everything stays on one line. */
+        @media (max-width: 700px) {
+            .top-nav { flex-wrap:nowrap; padding:8px 10px; gap:8px; }
+            .nav-brand { flex-shrink:0; gap:7px; }
+            .nav-brand span { display:inline; }
+            .nav-actions { flex:1; min-width:0; flex-wrap:nowrap; gap:5px; }
+            .nav-actions .btn, .nav-actions .user-chip { height:34px; padding:0 9px; font-size:.74rem; justify-content:center; white-space:nowrap; }
+            .user-chip > span:not(.menu-chevron) { display:none; }
+            .nav-long { display:none; }
+            /* The account menu opens against the screen edge so it is never cut off. */
+            .account-menu { position:fixed; top:58px; right:10px; }
+        }
+        @media (max-width: 380px) {
+            .top-nav { padding:8px 6px; gap:5px; }
+            .nav-brand { font-size:.8rem; gap:5px; }
+            .nav-brand img { width:26px; height:26px; }
+            .nav-actions { gap:4px; }
+            .nav-actions .btn, .nav-actions .user-chip { padding:0 6px; font-size:.68rem; gap:3px; }
+        }
+    </style>
 </head>
 <body>
 
@@ -653,7 +674,7 @@
     <nav class="top-nav">
         <div class="nav-brand">
             <img src="https://i.ibb.co/PSRC1PD/Espeakbrodal.jpg" alt="Logo">
-            <span>Limon de Geometry Dash</span>
+            <span>LDGD</span>
         </div>
         <div class="nav-actions" id="navActions">
             <button class="btn btn-cyan" onclick="openAuthModal('login')">Sign In</button>
@@ -1880,8 +1901,8 @@
                         <button type="button" role="menuitem" onclick="closeAccountMenu();openEditProfileModal()">Edit Profile</button>
                     </div>
                 </div>
-                <button class="btn btn-green" onclick="openSubmissionModal()">+ Submit Record</button>
-                <button class="btn btn-pink" id="activeSubmitMuteButton" style="display:none;" onclick="openActiveSubmitMuteDetails()">Submit Mute: <span id="activeSubmitMuteCountdown">--:--</span></button>
+                <button class="btn btn-green" onclick="openSubmissionModal()">+ Submit<span class="nav-long">&nbsp;Record</span></button>
+                <button class="btn btn-pink" id="activeSubmitMuteButton" style="display:none;" onclick="openActiveSubmitMuteDetails()"><span class="nav-long">Submit&nbsp;</span>Mute: <span id="activeSubmitMuteCountdown">--:--</span></button>
                 <button class="btn btn-pink" onclick="logoutUser()">Log Out</button>
             `;
             if (isUserAdmin()) {
