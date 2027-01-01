@@ -230,6 +230,8 @@
             padding: 10px 14px 10px 38px; color: #ffffff;
             font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.92rem; outline: none;
         }
+        .search-by-option { display:block; width:100%; text-align:left; padding:10px 14px; background:transparent; border:0; color:#fff; font-weight:700; cursor:pointer; }
+        .search-by-option:hover { background:rgba(0,240,255,.14); }
         .search-box input:focus { border-color: var(--accent-cyan); }
         .search-icon {
             position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
@@ -640,6 +642,7 @@
         #geodeModButton:hover, #geodeModButton:focus-visible { transform:translateY(-3px); }
         #geodeModButton img { width:100%; height:100%; object-fit:contain; display:block; }
     </style>
+    <style>.controls-wrapper { overflow:visible !important; position:relative; z-index:20; }</style>
 </head>
 <body>
 
@@ -703,7 +706,17 @@
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="text" id="searchInput" inputmode="search" role="searchbox" placeholder="Search levels, creators, verifiers, or victors..." autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" readonly onfocus="setTimeout(() => this.removeAttribute('readonly'), 250)">
+                <input type="text" id="searchInput" inputmode="search" role="searchbox" placeholder="Search by name..." autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" readonly onfocus="setTimeout(() => this.removeAttribute('readonly'), 250)">
+            </div>
+
+            <div style="position:relative;flex:0 0 auto;">
+                <button type="button" class="filter-btn" id="searchByBtn" aria-label="Search filter" title="Search filter" aria-expanded="false" onclick="toggleSearchBy()">+</button>
+                <div id="searchByMenu" style="display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:900;min-width:150px;overflow:hidden;border:1px solid rgba(0,240,255,.3);border-radius:12px;background:#0d1020;">
+                    <button type="button" class="search-by-option" data-by="name">✓ Name</button>
+                    <button type="button" class="search-by-option" data-by="creator">Creator</button>
+                    <button type="button" class="search-by-option" data-by="verifier">Verifier</button>
+                    <button type="button" class="search-by-option" data-by="position">Position</button>
+                </div>
             </div>
 
             <div class="filter-buttons">
@@ -2259,6 +2272,37 @@
             };
         }
 
+        let searchBy = 'name';
+        function toggleSearchBy(force) {
+            const menu = document.getElementById('searchByMenu');
+            const open = force ?? menu.style.display === 'none';
+            menu.style.display = open ? 'block' : 'none';
+            document.getElementById('searchByBtn').setAttribute('aria-expanded', String(open));
+        }
+        document.querySelectorAll('.search-by-option').forEach(option => {
+            option.addEventListener('click', () => {
+                searchBy = option.dataset.by;
+                document.querySelectorAll('.search-by-option').forEach(o => {
+                    const label = o.dataset.by[0].toUpperCase() + o.dataset.by.slice(1);
+                    o.textContent = o === option ? `✓ ${label}` : label;
+                });
+                const input = document.getElementById('searchInput');
+                input.placeholder = searchBy === 'position' ? 'Search by position (e.g. 3)...' : `Search by ${searchBy}...`;
+                input.value = '';
+                toggleSearchBy(false);
+                renderDemonList();
+            });
+        });
+        document.addEventListener('click', e => {
+            if (!e.target.closest('#searchByBtn, #searchByMenu')) toggleSearchBy(false);
+        });
+        function matchesSearch(level, query) {
+            if (!query) return true;
+            if (searchBy === 'position') return Number(level.rank) === Number(query.replace(/^(top|#)\s*/, ''));
+            const value = searchBy === 'creator' ? level.creator : searchBy === 'verifier' ? level.verifier : level.title;
+            return String(value || '').trim().toLowerCase().startsWith(query);
+        }
+
         function renderDemonList() {
             const container = document.getElementById('demonList');
             const query = document.getElementById('searchInput').value.toLowerCase().trim();
@@ -2273,9 +2317,8 @@
             let count = 0;
             levelsData.forEach(level => {
                 const rank = Number(level.rank);
-                const blob = `${level.title} ${level.creator} ${level.verifier} ${level.victors || ''} ${rank}`.toLowerCase();
                 const filterOk = currentFilter === 'all' || (currentFilter === 'top3' && rank <= 3) || (currentFilter === 'top5' && rank <= 5) || (currentFilter === 'top10' && rank <= 10) || (/^\d+$/.test(currentFilter) && rank === Number(currentFilter));
-                if (!filterOk || !blob.includes(query)) return;
+                if (!filterOk || !matchesSearch(level, query)) return;
                 count++;
 
                 let rankClass = 'rank-standard';
