@@ -629,6 +629,17 @@
         .player-link { background:none; border:0; padding:0; font:inherit; color:var(--accent-cyan); cursor:pointer; }
         .player-link:hover, .player-link:focus-visible { text-decoration:underline; }
     </style>
+    <style>
+        #levelModal .modal-card.top1 { background:linear-gradient(160deg,#b8860b,#5c4305) !important; border-color:#ffd746 !important; }
+        #levelModal .modal-card.top2 { background:linear-gradient(160deg,#7a88a5,#353d4f) !important; border-color:#cddcf0 !important; }
+        #levelModal .modal-card.top3 { background:linear-gradient(160deg,#964e1e,#46230c) !important; border-color:#f0a05a !important; }
+        #levelModal .modal-card.top1 #modalRank { color:#ffd746; }
+        #levelModal .modal-card.top2 #modalRank { color:#cddcf0; }
+        #levelModal .modal-card.top3 #modalRank { color:#f0a05a; }
+        #geodeModButton { position:fixed; right:16px; bottom:16px; z-index:850; width:56px; height:56px; padding:0; border:0; background:transparent; box-shadow:none; cursor:pointer; transition:transform .25s ease; }
+        #geodeModButton:hover, #geodeModButton:focus-visible { transform:translateY(-3px); }
+        #geodeModButton img { width:100%; height:100%; object-fit:contain; display:block; }
+    </style>
 </head>
 <body>
 
@@ -934,6 +945,15 @@
                     <div class="form-group">
                         <label class="form-label">Bio</label>
                         <textarea class="form-textarea" id="editProfileBio" maxlength="250" placeholder="Tell us about yourself or your Geometry Dash records..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="editShowcaseLevel">Showcase level</label>
+                        <select class="form-input" id="editShowcaseLevel"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="editShowcaseNote">Showcase status</label>
+                        <input type="text" class="form-input" id="editShowcaseNote" maxlength="80" placeholder="First victor of Ultra Fairydust">
                     </div>
 
                     <button type="submit" class="btn btn-cyan" style="align-self:flex-start;">Save Profile</button>
@@ -1315,6 +1335,31 @@
         <img src="https://i.ibb.co/SDrMFNFv/GDDL.png" alt="GDDL" draggable="false"
             style="display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;">
     </button>
+    <button type="button" id="geodeModButton" aria-label="LDGD Geode Mod" title="LDGD Geode Mod" onclick="openModal('geodeModModal')">
+        <img src="https://i.ibb.co/DPPL66zD/geode.png" alt="Geode" draggable="false">
+    </button>
+    <div class="modal-backdrop" id="geodeModModal" aria-hidden="true">
+        <div class="modal-card" style="max-width:520px;">
+            <button class="modal-close" type="button" onclick="closeModal('geodeModModal')">&times;</button>
+            <div class="modal-body">
+                <h2 class="modal-title">LDGD has its own Geode mod!</h2>
+                <p style="color:var(--text-secondary);margin:0;">Follow these steps to install it:</p>
+                <div class="modal-section-box">
+                    <ol style="padding-left:20px;line-height:1.85;color:#e2e8f0;">
+                        <li>First, you need to have <b>Geode</b> installed.</li>
+                        <li>Click the <b>Download</b> button below to get the mod.</li>
+                        <li>After downloading, open <b>Geode</b> in the game.</li>
+                        <li>Go to <b>Settings</b> and choose <b>Install from file</b>.</li>
+                        <li>Select the downloaded <b>.geode</b> file.</li>
+                        <li>Press <b>Restart now</b>.</li>
+                    </ol>
+                </div>
+                <button type="button" class="btn btn-cyan" style="justify-content:center;" onclick="downloadGeodeMod()">Download</button>
+                <div style="text-align:center;color:var(--text-secondary);font-size:.8rem;">v.1.0.0 | 2.2091</div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-backdrop" id="gddlInfoModal" aria-hidden="true">
         <div class="modal-card" style="max-width:520px;overflow:hidden;">
             <button class="modal-close" type="button" onclick="closeModal('gddlInfoModal')">&times;</button>
@@ -1888,6 +1933,15 @@
             document.getElementById('editProfileUsername').value = (currentUserProfile && currentUserProfile.username) || currentUser.displayName || "";
             document.getElementById('editProfileBio').value = (currentUserProfile && currentUserProfile.bio) || "";
             document.getElementById('usernameCurrentPassword').value = "";
+            const showcase = (currentUserProfile && currentUserProfile.showcaseLevel) || {};
+            const summary = getApprovedSummary(currentUserProfile);
+            const options = summary.beaten.map(title => ({ title, label: `${title} (100% Beaten)` }))
+                .concat(summary.progress.map(r => ({ title: r.title, label: `${r.title} (${r.percentage}%)` })));
+            const select = document.getElementById('editShowcaseLevel');
+            select.replaceChildren(new Option('None', ''), ...options.map(o => new Option(o.label, o.title)));
+            const chosen = options.find(o => normalizeLevelTitle(o.title) === normalizeLevelTitle(showcase.levelTitle));
+            select.value = chosen ? chosen.title : '';
+            document.getElementById('editShowcaseNote').value = showcase.note || '';
             const changedAt = currentUserProfile && currentUserProfile.usernameChangedAt;
             const changedMs = changedAt && changedAt.toDate ? changedAt.toDate().getTime() : (changedAt ? new Date(changedAt).getTime() : 0);
             const nextChange = changedMs ? changedMs + 14 * 24 * 60 * 60 * 1000 : 0;
@@ -1918,6 +1972,13 @@
 
             const newBio = document.getElementById('editProfileBio').value.trim();
             const updatePayload = { bio: newBio };
+            const showTitle = document.getElementById('editShowcaseLevel').value;
+            const showLevel = levelsData.find(l => normalizeLevelTitle(l.title) === normalizeLevelTitle(showTitle));
+            updatePayload.showcaseLevel = showTitle ? {
+                levelTitle: showTitle,
+                levelId: showLevel ? showLevel.id : '',
+                note: document.getElementById('editShowcaseNote').value.trim().slice(0, 80)
+            } : null;
             if (pendingAvatarBase64 !== null) updatePayload.avatarBase64 = pendingAvatarBase64;
 
             try {
@@ -2307,6 +2368,12 @@
 
         let activeLevelForShowcase = null;
 
+        const GEODE_MOD_DOWNLOAD_URL = ''; // Paste the Releases URL here
+        function downloadGeodeMod() {
+            if (!GEODE_MOD_DOWNLOAD_URL) { showToast('Download is not available yet.', 'warning'); return; }
+            window.open(GEODE_MOD_DOWNLOAD_URL, '_blank', 'noopener');
+        }
+
         function openLevelShowcase() {
             const level = activeLevelForShowcase;
             if (!level) return;
@@ -2347,6 +2414,8 @@
             const selectedImageUrl = String(level.img || '').trim();
             if (selectedImageUrl) modalImage.setAttribute('src', selectedImageUrl);
             document.getElementById('modalRank').textContent = `#${level.rank}`;
+            const card = document.querySelector('#levelModal .modal-card');
+            [1, 2, 3].forEach(n => card.classList.toggle(`top${n}`, Number(level.rank) === n));
             document.getElementById('modalTitle').textContent = level.title;
             const percentage = getUserLevelPercentage(level, currentUserProfile);
             const passedMark = document.getElementById('modalPassedMark'); if (passedMark) { passedMark.textContent = ''; passedMark.style.display = 'none'; }
@@ -3565,6 +3634,45 @@
             return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
         }
 
+        // Same ordering as the Leaderboards.
+        function getProfileRanks(uid) {
+            const total = Math.max(levelsData.length, 1);
+            const worth = {};
+            levelsData.forEach(l => {
+                const weight = Math.max(1, total - (Number(l.rank) || total) + 1);
+                worth[normalizeLevelTitle(l.title)] = (l.points !== undefined && l.points !== null && Number.isFinite(Number(l.points)))
+                    ? Math.max(0, Number(l.points)) : weight * weight * 10;
+            });
+            const stats = usersData.map(u => {
+                const s = getApprovedSummary(u);
+                let points = s.beaten.reduce((sum, t) => sum + (worth[normalizeLevelTitle(t)] ?? 25), 0);
+                points += s.progress.reduce((sum, r) => sum + Math.floor((worth[normalizeLevelTitle(r.title)] ?? 25) * r.percentage / 100), 0);
+                return { uid: u.id, count: s.beaten.length, points };
+            });
+            const place = list => { const i = list.findIndex(x => x.uid === uid); return i < 0 ? 'Unranked' : `Top ${i + 1}`; };
+            return {
+                points: place(stats.filter(x => x.points > 0).sort((a, b) => b.points - a.points || b.count - a.count)),
+                beaten: place(stats.filter(x => x.count > 0).sort((a, b) => b.count - a.count || b.points - a.points))
+            };
+        }
+
+        function profileShowcaseHtml(profile) {
+            const showcase = profile.showcaseLevel;
+            const level = showcase && levelsData.find(l => normalizeLevelTitle(l.title) === normalizeLevelTitle(showcase.levelTitle));
+            const pct = level ? getUserLevelPercentage(level, profile) : 0;
+            let body = '<p style="color:var(--text-secondary);">No showcase yet.</p>';
+            if (pct > 0) {
+                const img = String(level.img || '').trim();
+                body = `${img ? `<img src="${escapeHtml(img)}" alt="" style="width:100%;max-height:230px;object-fit:cover;border-radius:10px;margin:8px 0;">` : ''}
+                    <div style="display:flex;justify-content:space-between;gap:12px;font-weight:800;">
+                        <span style="min-width:0;overflow-wrap:anywhere;">${escapeHtml(level.title)}</span>
+                        <span style="color:var(--accent-cyan);white-space:nowrap;">${pct >= 100 ? '100% Beaten' : pct + '%'}</span>
+                    </div>
+                    <p style="color:#e2e8f0;margin-top:6px;overflow-wrap:anywhere;">${escapeHtml(showcase.note || '')}</p>`;
+            }
+            return `<div class="modal-section-box"><div class="modal-section-label">Showcase</div>${body}</div>`;
+        }
+
         async function openUserProfile(uid) {
             let profile = usersData.find(u => u.id === uid);
             if (!profile) {
@@ -3585,6 +3693,7 @@
             const fullPoints = summary.beaten.reduce((sum, title) => sum + (pointsByTitle[normalizeLevelTitle(title)] ?? 25), 0);
             const progressPoints = summary.progress.reduce((sum, r) => sum + Math.floor((pointsByTitle[normalizeLevelTitle(r.title)] ?? 25) * r.percentage / 100), 0);
             const totalPoints = fullPoints + progressPoints;
+            const ranks = getProfileRanks(uid);
             const isOwn = currentUser && currentUser.uid === uid;
             const accountCreatedAt = profile.createdAt || (isOwn && currentUser && currentUser.metadata && currentUser.metadata.creationTime) || null;
             const accountCreatedText = formatAccountCreatedDate(accountCreatedAt);
@@ -3598,7 +3707,9 @@
                 <div class="modal-section-box">
                     <div class="modal-section-label">About Me</div>
                     <p style="color:#e2e8f0;white-space:pre-wrap;">${escapeHtml(profile.bio || "This player has not written a bio yet.")}</p>
+                    <p style="color:#ffd746;font-weight:800;margin-top:10px;">${ranks.points} on Points | ${ranks.beaten} on Levels Beaten</p>
                 </div>
+                ${profileShowcaseHtml(profile)}
                 <div class="modal-section-box">
                     <div class="modal-section-label">Statistics</div>
                     <div class="profile-stat"><span>Levels Beaten</span><strong>${summary.beaten.length}</strong></div>
