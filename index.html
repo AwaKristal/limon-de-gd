@@ -949,7 +949,9 @@
 
                     <div class="form-group">
                         <label class="form-label" for="editShowcaseLevel">Showcase level</label>
-                        <select class="form-input" id="editShowcaseLevel"></select>
+                        <input type="text" class="form-input" id="editShowcaseLevel" autocomplete="off" placeholder="Type a level name..."
+                            oninput="renderShowcaseSuggestions()" onfocus="renderShowcaseSuggestions()" onblur="hideShowcaseSuggestions()" onkeydown="handleShowcaseKey(event)">
+                        <div id="showcaseSuggestions" style="display:none;margin-top:6px;max-height:190px;overflow-y:auto;border:1px solid rgba(0,240,255,.3);border-radius:12px;background:#0d1020;"></div>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="editShowcaseNote">Showcase status</label>
@@ -1925,6 +1927,47 @@
         });
 
         // Edit Profile (foto máx 1 MB + usuario + descripción)
+        // Showcase autocomplete: only levels the player has beaten or has a record on.
+        let showcaseOptions = [];
+        function matchingShowcaseOptions() {
+            const query = normalizeLevelTitle(document.getElementById('editShowcaseLevel').value);
+            return showcaseOptions.filter(o => normalizeLevelTitle(o.title).startsWith(query));
+        }
+        function hideShowcaseSuggestions() {
+            document.getElementById('showcaseSuggestions').style.display = 'none';
+        }
+        function chooseShowcase(title) {
+            document.getElementById('editShowcaseLevel').value = title;
+            hideShowcaseSuggestions();
+        }
+        function renderShowcaseSuggestions() {
+            const box = document.getElementById('showcaseSuggestions');
+            const rows = matchingShowcaseOptions().map(o => {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.textContent = o.label;
+                row.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.07);color:#fff;font-weight:700;cursor:pointer;';
+                row.onpointerdown = e => e.preventDefault(); // keeps the input focused
+                row.onclick = () => chooseShowcase(o.title);
+                return row;
+            });
+            if (!rows.length) {
+                const empty = document.createElement('div');
+                empty.textContent = 'No matching levels in your records.';
+                empty.style.cssText = 'padding:10px 14px;color:var(--text-secondary);';
+                rows.push(empty);
+            }
+            box.replaceChildren(...rows);
+            box.style.display = 'block';
+        }
+        function handleShowcaseKey(e) {
+            if (e.key === 'Escape') hideShowcaseSuggestions();
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const first = matchingShowcaseOptions()[0];
+            if (e.target.value.trim() && first) chooseShowcase(first.title);
+        }
+
         function openEditProfileModal() {
             if (!currentUser) return;
             pendingAvatarBase64 = null;
@@ -1937,10 +1980,10 @@
             const summary = getApprovedSummary(currentUserProfile);
             const options = summary.beaten.map(title => ({ title, label: `${title} (100% Beaten)` }))
                 .concat(summary.progress.map(r => ({ title: r.title, label: `${r.title} (${r.percentage}%)` })));
-            const select = document.getElementById('editShowcaseLevel');
-            select.replaceChildren(new Option('None', ''), ...options.map(o => new Option(o.label, o.title)));
+            showcaseOptions = options;
             const chosen = options.find(o => normalizeLevelTitle(o.title) === normalizeLevelTitle(showcase.levelTitle));
-            select.value = chosen ? chosen.title : '';
+            document.getElementById('editShowcaseLevel').value = chosen ? chosen.title : '';
+            hideShowcaseSuggestions();
             document.getElementById('editShowcaseNote').value = showcase.note || '';
             const changedAt = currentUserProfile && currentUserProfile.usernameChangedAt;
             const changedMs = changedAt && changedAt.toDate ? changedAt.toDate().getTime() : (changedAt ? new Date(changedAt).getTime() : 0);
@@ -1972,7 +2015,10 @@
 
             const newBio = document.getElementById('editProfileBio').value.trim();
             const updatePayload = { bio: newBio };
-            const showTitle = document.getElementById('editShowcaseLevel').value;
+            const typed = normalizeLevelTitle(document.getElementById('editShowcaseLevel').value);
+            const picked = showcaseOptions.find(o => normalizeLevelTitle(o.title) === typed);
+            if (typed && !picked) { showToast('Pick a showcase level from the suggestions.', 'warning'); return; }
+            const showTitle = picked ? picked.title : '';
             const showLevel = levelsData.find(l => normalizeLevelTitle(l.title) === normalizeLevelTitle(showTitle));
             updatePayload.showcaseLevel = showTitle ? {
                 levelTitle: showTitle,
